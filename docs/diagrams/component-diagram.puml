@@ -1,0 +1,33 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+
+title Component Diagram — Personal Task Manager CLI
+
+package "ir.ac.ptm" {
+  component "Bootstrap\n(AppBootstrap)" as boot
+  component "CLI UI\n(ConsoleApp)" as cli
+  component "Service Layer\n(UserService, TaskListService,\nTaskService, SessionContext)" as svc
+  component "Domain Model\n(User, TaskList, Task,\nPriority, TaskStatus)" as dom
+  component "Repository Contracts\n(UserRepository, TaskListRepository,\nTaskRepository)" as repoIf
+  component "In-Memory Persistence\n(InMemoryUserRepository,\nInMemoryTaskListRepository,\nInMemoryTaskRepository)" as mem
+}
+
+interface "UserService\nTaskListService\nTaskService" as ISvc
+interface "UserRepository\nTaskListRepository\nTaskRepository" as IRepo
+
+svc -up- ISvc
+cli ..> ISvc : uses (required)
+
+mem -up- IRepo
+svc ..> IRepo : uses (required)
+
+cli ..> dom : uses DTOs/Enums
+svc ..> dom : manages
+repoIf ..> dom : persists
+mem ..|> repoIf : implements
+
+boot ..> cli : wires
+boot ..> svc : wires
+boot ..> mem : instantiates & injects
+@enduml

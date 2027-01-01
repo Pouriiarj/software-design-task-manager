@@ -1,0 +1,63 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+
+title Activity Diagram — US-09 Atomic Task Editing
+
+|Authenticated User|
+start
+:Select option 7 (Edit Task);
+:Enter taskId;
+
+|ConsoleApp|
+if (taskId is valid integer?) then ([invalid format])
+  :Print invalid ID error;
+  |Authenticated User|
+  stop
+else ([valid long])
+  :Read newTitle, newPriority, newDueDate;
+endif
+
+|TaskService|
+:requireAuthenticatedUser();
+:requireOwnedTask(taskId);
+
+|TaskRepository|
+:findById(taskId);
+
+|TaskService|
+if (Task exists and list owned by currentUser?) then ([not found or not owner])
+  :Throw NotFoundException ("Item not found");
+  |ConsoleApp|
+  :Print "Item not found";
+  stop
+else ([owned])
+  if (task.isUndone()?) then ([status == DONE])
+    |TaskService|
+    :Throw IllegalStateException;
+    |ConsoleApp|
+    :Print completed-task error;
+    stop
+  else ([status == UNDONE])
+    |TaskService|
+    :Validate newTitle (1..80 trimmed);
+    :Parse newPriority (LOW/MEDIUM/HIGH);
+    :Parse newDueDate (null if empty or '-', else >= today);
+    if (All new fields valid?) then ([any field invalid])
+      :Abort without mutating Task (All-or-Nothing);
+      |ConsoleApp|
+      :Print validation error;
+      stop
+    else ([all fields valid])
+      |TaskService|
+      :task.editDetails(newTitle, newPriority, newDueDate);
+      |TaskRepository|
+      :save(task);
+      |ConsoleApp|
+      :Print update success message;
+      |Authenticated User|
+      stop
+    endif
+  endif
+endif
+@enduml

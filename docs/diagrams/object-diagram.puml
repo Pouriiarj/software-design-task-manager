@@ -1,0 +1,78 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+
+title Object Diagram — Runtime Snapshot (Authenticated Session with Lists & Tasks)
+
+object "session : SessionContext" as session {
+  currentUser = u1
+}
+
+object "u1 : User" as u1 {
+  id = 1
+  username = "pouria"
+  passwordHash = "ef92b778...sha256"
+}
+
+object "list1 : TaskList" as list1 {
+  id = 1
+  ownerId = 1
+  name = "University"
+}
+
+object "list2 : TaskList" as list2 {
+  id = 2
+  ownerId = 1
+  name = "Personal"
+}
+
+object "t1 : Task" as t1 {
+  id = 1
+  listId = 1
+  title = "Software Design Midterm"
+  priority = HIGH
+  dueDate = 2027-01-02
+  status = UNDONE
+}
+
+object "t2 : Task" as t2 {
+  id = 2
+  listId = 1
+  title = "Read Ch. 4 OOSE"
+  priority = MEDIUM
+  dueDate = null
+  status = DONE
+}
+
+object "t3 : Task" as t3 {
+  id = 3
+  listId = 2
+  title = "Buy Notebook"
+  priority = LOW
+  dueDate = 2027-01-10
+  status = UNDONE
+}
+
+object "userRepo : InMemoryUserRepository" as userRepo {
+  sequence = 2
+}
+
+object "listRepo : InMemoryTaskListRepository" as listRepo {
+  sequence = 3
+}
+
+object "taskRepo : InMemoryTaskRepository" as taskRepo {
+  sequence = 4
+}
+
+session --> u1 : currentUser
+userRepo --> u1 : stores
+listRepo --> list1 : stores
+listRepo --> list2 : stores
+taskRepo --> t1 : stores
+taskRepo --> t2 : stores
+taskRepo --> t3 : stores
+list1 --> t1 : contains
+list1 --> t2 : contains
+list2 --> t3 : contains
+@enduml

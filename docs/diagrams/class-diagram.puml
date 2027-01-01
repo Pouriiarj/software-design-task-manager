@@ -1,0 +1,236 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+title Class Diagram — Personal Task Manager CLI (Refactored SOLID Architecture)
+
+package "ir.ac.ptm.bootstrap" {
+  class AppBootstrap <<Composition Root>> {
+    - AppBootstrap()
+    + {static} run() : void
+  }
+}
+
+package "ir.ac.ptm.ui" {
+  class ConsoleApp {
+    - userService : UserService
+    - taskListService : TaskListService
+    - taskService : TaskService
+    - sessionContext : SessionContext
+    - scanner : Scanner
+    - out : PrintStream
+    + ConsoleApp(userService : UserService, taskListService : TaskListService, taskService : TaskService, in : InputStream, out : PrintStream)
+    + start() : void
+    + getCurrentUser() : User
+  }
+}
+
+package "ir.ac.ptm.service" {
+  interface PasswordHasher {
+    + hash(rawPassword : String) : String
+    + matches(rawPassword : String, storedHash : String) : boolean
+  }
+
+  class Sha256PasswordHasher {
+    + hash(rawPassword : String) : String
+    + matches(rawPassword : String, storedHash : String) : boolean
+  }
+
+  class SessionContext {
+    - currentUser : User
+    + login(user : User) : void
+    + logout() : void
+    + isAuthenticated() : boolean
+    + getCurrentUser() : Optional<User>
+    + requireAuthenticatedUser() : User
+  }
+
+  class UserService {
+    - userRepository : UserRepository
+    - passwordHasher : PasswordHasher
+    - sessionContext : SessionContext
+    + UserService(userRepository : UserRepository, passwordHasher : PasswordHasher, sessionContext : SessionContext)
+    + register(rawUsername : String, rawPassword : String) : User
+    + login(rawUsername : String, rawPassword : String) : User
+    + logout() : void
+    + getSessionContext() : SessionContext
+    + findByUsername(rawUsername : String) : Optional<User>
+    + countUsers() : int
+  }
+
+  class TaskListService {
+    - taskListRepository : TaskListRepository
+    - taskRepository : TaskRepository
+    - sessionContext : SessionContext
+    + TaskListService(taskListRepository : TaskListRepository, taskRepository : TaskRepository, sessionContext : SessionContext)
+    + createList(rawName : String) : TaskList
+    + getUserLists() : List<TaskListSummary>
+    + deleteList(listId : long) : void
+    + requireOwnedList(listId : long) : TaskList
+    + getOwnedListsMap() : Map<Long, TaskList>
+    + countAllLists() : int
+  }
+
+  class TaskService {
+    - taskRepository : TaskRepository
+    - taskListService : TaskListService
+    - sessionContext : SessionContext
+    - clock : Clock
+    + TaskService(taskRepository : TaskRepository, taskListService : TaskListService, sessionContext : SessionContext, clock : Clock)
+    + addTask(listId : long, rawTitle : String, rawPriority : String, rawDueDate : String) : Task
+    + getTasksInList(listId : long) : List<Task>
+    + editTask(taskId : long, rawNewTitle : String, rawNewPriority : String, rawNewDueDate : String) : Task
+    + changeTaskStatus(taskId : long, targetStatus : TaskStatus) : Task
+    + deleteTask(taskId : long, confirmed : boolean) : boolean
+    + getOverdueTasks() : List<OverdueTaskItem>
+    + requireOwnedTask(taskId : long) : Task
+    + countAllTasks() : int
+  }
+
+  class NotFoundException <<RuntimeException>>
+  class UnauthorizedException <<RuntimeException>>
+}
+
+package "ir.ac.ptm.repository" {
+  interface UserRepository {
+    + save(user : User) : User
+    + findByUsername(username : String) : Optional<User>
+    + existsByUsername(username : String) : boolean
+    + nextId() : long
+    + count() : int
+  }
+
+  interface TaskListRepository {
+    + save(taskList : TaskList) : TaskList
+    + findById(listId : long) : Optional<TaskList>
+    + findByOwnerId(ownerId : long) : List<TaskList>
+    + existsByOwnerIdAndName(ownerId : long, name : String) : boolean
+    + deleteById(listId : long) : void
+    + nextId() : long
+    + count() : int
+  }
+
+  interface TaskRepository {
+    + save(task : Task) : Task
+    + findById(taskId : long) : Optional<Task>
+    + findByListId(listId : long) : List<Task>
+    + findByListIds(listIds : Collection<Long>) : List<Task>
+    + countUndoneByListId(listId : long) : int
+    + existsByListId(listId : long) : boolean
+    + deleteById(taskId : long) : void
+    + nextId() : long
+    + count() : int
+  }
+
+  class DataAccessException <<RuntimeException>>
+}
+
+package "ir.ac.ptm.repository.memory" {
+  class InMemoryUserRepository {
+    - usersByUsername : Map<String, User>
+    - sequence : long
+  }
+
+  class InMemoryTaskListRepository {
+    - taskListsById : Map<Long, TaskList>
+    - sequence : long
+  }
+
+  class InMemoryTaskRepository {
+    - tasksById : Map<Long, Task>
+    - sequence : long
+  }
+}
+
+package "ir.ac.ptm.model" {
+  class User {
+    - id : long
+    - username : String
+    - passwordHash : String
+  }
+
+  class TaskList {
+    - id : long
+    - ownerId : long
+    - name : String
+  }
+
+  class Task {
+    - id : long
+    - listId : long
+    - title : String
+    - priority : Priority
+    - dueDate : LocalDate
+    - status : TaskStatus
+    + isUndone() : boolean
+    + isOverdue(today : LocalDate) : boolean
+    + editDetails(newTitle : String, newPriority : Priority, newDueDate : LocalDate) : void
+    + changeStatus(targetStatus : TaskStatus) : void
+  }
+
+  enum Priority {
+    LOW
+    MEDIUM
+    HIGH
+    + getPersianLabel() : String
+    + {static} fromInput(raw : String) : Priority
+  }
+
+  enum TaskStatus {
+    UNDONE
+    DONE
+    + getPersianLabel() : String
+  }
+
+  class TaskListSummary <<record>> {
+    + id : long
+    + name : String
+    + undoneTaskCount : int
+  }
+
+  class OverdueTaskItem <<record>> {
+    + taskId : long
+    + title : String
+    + listName : String
+    + priority : Priority
+    + dueDate : LocalDate
+  }
+}
+
+Sha256PasswordHasher ..|> PasswordHasher
+InMemoryUserRepository ..|> UserRepository
+InMemoryTaskListRepository ..|> TaskListRepository
+InMemoryTaskRepository ..|> TaskRepository
+
+ConsoleApp "1" --> "1" UserService
+ConsoleApp "1" --> "1" TaskListService
+ConsoleApp "1" --> "1" TaskService
+ConsoleApp "1" --> "1" SessionContext
+
+UserService "1" --> "1" UserRepository
+UserService "1" --> "1" PasswordHasher
+UserService "1" --> "1" SessionContext
+
+TaskListService "1" --> "1" TaskListRepository
+TaskListService "1" --> "1" TaskRepository
+TaskListService "1" --> "1" SessionContext
+
+TaskService "1" --> "1" TaskRepository
+TaskService "1" --> "1" TaskListService
+TaskService "1" --> "1" SessionContext
+
+SessionContext "1" --> "0..1" User : currentUser
+InMemoryUserRepository "1" o-- "0..*" User
+InMemoryTaskListRepository "1" o-- "0..*" TaskList
+InMemoryTaskRepository "1" o-- "0..*" Task
+
+Task "1" --> "1" Priority
+Task "1" --> "1" TaskStatus
+
+AppBootstrap ..> ConsoleApp : wires
+AppBootstrap ..> InMemoryUserRepository : instantiates
+AppBootstrap ..> InMemoryTaskListRepository : instantiates
+AppBootstrap ..> InMemoryTaskRepository : instantiates
+AppBootstrap ..> Sha256PasswordHasher : instantiates
+@enduml

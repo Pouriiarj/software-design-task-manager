@@ -1,0 +1,22 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+
+title Deployment Diagram — Local Execution Environment
+
+node "User Workstation (Windows / Linux / macOS)" <<device>> {
+  node "Java Virtual Machine (JVM 21)" <<executionEnvironment>> {
+    artifact "personal-task-manager-cli.jar" <<artifact>> {
+      component "AppBootstrap & ConsoleApp"
+      component "Service & Domain Layers"
+      component "InMemoryRepositories"
+    }
+
+    database "JVM Heap Memory\n(LinkedHashMap Stores)" <<artifact>> as heap
+    "personal-task-manager-cli.jar" --> heap : stores runtime state
+  }
+
+  node "System Terminal / Console\n(UTF-8 stdin / stdout)" <<device>> as term
+  term <--> "personal-task-manager-cli.jar" : UTF-8 I/O stream
+}
+@enduml
