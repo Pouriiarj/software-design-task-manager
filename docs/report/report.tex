@@ -1,0 +1,234 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{xepersian}
+
+\geometry{top=2.5cm, bottom=2.5cm, left=2.2cm, right=2.2cm}
+\settextfont{Tahoma}
+\setlatintextfont{Times New Roman}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    pdftitle={گزارش پروژه میان‌ترم اصول طراحی نرم‌افزار},
+    pdfauthor={پوریا ارجمندی نژاد}
+}
+
+\begin{document}
+
+% ==================== صفحه عنوان ====================
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    {\Large \textbf{دانشگاه — درس اصول طراحی نرم‌افزار}}\\[0.4cm]
+    {\large گزارش پروژهٔ میان‌ترم عملی فردی}\\[2.2cm]
+
+    {\Huge \textbf{سامانهٔ خط فرمان مدیریت کارهای شخصی}}\\[0.5cm]
+    {\Large \lr{Personal Task Manager CLI (Java 21 + Maven + JUnit 5)}}\\[2.5cm]
+
+    \begin{tabular}{rl}
+        \textbf{نام و نام خانوادگی دانشجو:} & پوریا ارجمندی نژاد \\[0.35cm]
+        \textbf{شماره دانشجویی:} & \lr{40213404} \\[0.35cm]
+        \textbf{استاد درس:} & دکتر فلاح \\[0.35cm]
+        \textbf{مخزن \lr{GitHub}:} & \lr{\url{https://github.com/Pouriiarj/software-design-task-manager}} \\
+    \end{tabular}
+
+    \vfill
+    {\large نسخهٔ نهایی — مستندسازی و تحویل}
+\end{titlepage}
+
+\tableofcontents
+\listoffigures
+\newpage
+
+% ==================== فصل ۱: داستان‌های دامنه و مدل دامنه ====================
+\chapter{داستان‌های دامنه و مدل دامنه}
+
+\section{روش‌شناسی \lr{Domain Storytelling}}
+بر اساس کتاب \lr{\textit{Domain Storytelling}} (نوشتهٔ \lr{Stefan Hofer} و \lr{Henning Schwentner})، رفتار هر یک از ۱۲ داستان کاربری پیش از کدنویسی با استفاده از چهار عنصر اصلی مدل‌سازی شده است:
+\begin{itemize}
+    \item \textbf{نقش‌ها (\lr{Actors}):} مهمان (\lr{Guest})، کاربر احرازشده (\lr{Authenticated User})، سامانهٔ مدیریت کارها و مخزن‌های درون‌حافظه‌ای.
+    \item \textbf{اشیای کاری (\lr{Work Objects}):} اطلاعات ثبت‌نام، نشست کاربر، فهرست کار (\lr{TaskList})، کار (\lr{Task}) و پیام‌های تأیید/خطا.
+    \item \textbf{فعالیت‌های شماره‌دار (\lr{Numbered Activities}):} ترتیب دقیق رخدادها در مسیر اصلی (\lr{1, 2, 3, \dots}).
+    \item \textbf{مسیرهای جایگزین و خطا (\lr{Alternative Paths}):} به‌صورت \textbf{کاملاً جداگانه} (\lr{A1.., B1.., C1..}) رسم و مستند شده‌اند تا با مسیر اصلی درهم‌تنیده نشوند.
+\end{itemize}
+
+\section{خلاصهٔ ۱۲ داستان کاربری و مسیرهای جایگزین}
+\begin{enumerate}
+    \item \textbf{\lr{US-01} ثبت‌نام:} مهمان نام کاربری (پس از \lr{trim} یکتا) و رمز عبور (دست‌کم ۸ نویسه) را ثبت می‌کند و رمز به‌صورت هش \lr{SHA-256} ذخیره می‌شود. مسیرهای خطا: نام کاربری خالی/کوتاه بودن رمز (\lr{A}) و نام کاربری تکراری (\lr{B}).
+    \item \textbf{\lr{US-02} ورود:} مهمان با نام کاربری و رمز عبور وارد می‌شود. مسیر خطا: نام کاربری یا رمز اشتباه که منجر به ماندن کاربر در حالت مهمان می‌شود.
+    \item \textbf{\lr{US-03} خروج و کنترل دسترسی:} کاربر نشست خود را پاک می‌کند و تا پیش از ورود مجدد، دسترسی به عملیات داستان‌های ۴ تا ۱۲ با خطای عدم احراز هویت رد می‌شود.
+    \item \textbf{\lr{US-04} ایجاد فهرست:} کاربر احرازشده فهرستی با نام ۱ تا ۴۰ نویسه‌ای می‌سازد. یکتایی نام در سطح همان کاربر بررسی می‌شود و نام تکراری بین دو کاربر متفاوت مجاز است.
+    \item \textbf{\lr{US-05} مشاهدهٔ فهرست‌ها:} نمایش شناسه، نام و تعداد کارهای انجام‌نشده (با مقدار \lr{0} برای فهرست خالی)؛ مسیر جایگزین برای کاربری که فهرستی ندارد.
+    \item \textbf{\lr{US-06} حذف فهرست:} فقط فهرست کاملاً خالی قابل حذف است؛ وجود حتی یک کار انجام‌شده مانع حذف می‌شود. مسیر خطای \lr{A}: پیام دقیق «مورد یافت نشد» برای شناسهٔ ناموجود یا متعلق به کاربر دیگر.
+    \item \textbf{\lr{US-07} افزودن کار:} عنوان ۱ تا ۸۰ نویسه (تکراری مجاز)، اولویت \lr{کم}/\lr{متوسط}/\lr{زیاد}، مهلت اختیاری (\lr{YYYY-MM-DD} از امروز به بعد) و وضعیت اولیهٔ «انجام‌نشده».
+    \item \textbf{\lr{US-08} مشاهدهٔ کارهای یک فهرست:} نمایش شناسه، عنوان، اولویت، مهلت (یا عبارت دقیق «بدون مهلت») و وضعیت؛ مسیر جایگزین برای فهرست خالی و خطای «مورد یافت نشد».
+    \item \textbf{\lr{US-09} ویرایش کار:} فقط کار انجام‌نشده قابل ویرایش است؛ حذف مهلت مجاز است و اعتبارسنجی تمام فیلدهای جدید به‌صورت \textbf{اتمیک (\lr{All-or-Nothing})} انجام می‌شود.
+    \item \textbf{\lr{US-10} تغییر وضعیت کار:} تبدیل وضعیت بین «انجام‌شده» و «انجام‌نشده» با رد درخواست ثبت وضعیت فعلی و به‌روزرسانی شمارندهٔ \lr{US-05}.
+    \item \textbf{\lr{US-11} حذف کار:} مجاز در هر دو وضعیت، همراه با بررسی مالکیت پیش از پرسش تأیید و حفظ کار در صورت انصراف کاربر.
+    \item \textbf{\lr{US-12} مشاهدهٔ کارهای عقب‌افتاده:} نمایش کارهای انجام‌نشده با مهلت قبل از امروز از تمام فهرست‌های کاربر همراه با نام فهرست، مرتب‌شده از قدیمی‌ترین مهلت به جدیدترین و سپس شناسهٔ صعودی.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../domain/stories/us01-register.png}
+    \caption{داستان دامنهٔ \lr{US-01} (ثبت‌نام) با مسیرهای جایگزین جداگانه}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../domain/stories/us09-edit-task.png}
+    \caption{داستان دامنهٔ \lr{US-09} (ویرایش اتمیک کار) با سه مسیر خطای جداگانه}
+\end{figure}
+
+\section{مدل دامنه (\lr{Domain Model})}
+در مدل دامنه (فایل \lr{docs/domain/domain-model.md})، موجودیت‌ها (\lr{Entities}) و اشیای مقداری (\lr{Value Objects}) به‌روشنی از هم تفکیک شده‌اند:
+\begin{itemize}
+    \item \textbf{موجودیت‌ها:} \lr{User}، \lr{TaskList} (دارای \lr{ownerId}) و \lr{Task} (دارای \lr{listId}، \lr{priority}، \lr{dueDate} اختیاری و \lr{status}).
+    \item \textbf{اشیای مقداری و شمارشی‌ها:} \lr{UserId}، \lr{TaskListId}، \lr{TaskId}، \lr{Username}، \lr{PasswordHash}، \lr{ListName}، \lr{TaskTitle}، \lr{DueDate}، \lr{Priority} و \lr{TaskStatus}.
+    \item \textbf{روابط و تعددها:} هر \lr{User} مالک \lr{0..*} فهرست \lr{TaskList} است و هر \lr{TaskList} شامل \lr{0..*} کار \lr{Task} است. هر \lr{Task} دارای \lr{0..1} مهلت \lr{DueDate} است.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{../domain/domain-model.png}
+    \caption{نمودار مدل دامنهٔ سامانه (\lr{Domain Model})}
+\end{figure}
+
+% ==================== فصل ۲: تصمیم‌های طراحی، معماری لایه‌ای و SOLID ====================
+\chapter{تصمیم‌های طراحی، معماری لایه‌ای و اصول \lr{SOLID}}
+
+\section{معماری لایه‌ای (\lr{Layered Architecture})}
+در مرحلهٔ ۳ آزمون، پروژه از حالت اولیه (مرحلهٔ ۲) به معماری لایه‌ای استاندارد با وابستگی یک‌طرفه بازطراحی شد:
+\begin{enumerate}
+    \item \textbf{لایهٔ رابط کاربری (\lr{ir.ac.ptm.ui — ConsoleApp}):} تعامل خط فرمان با کدگذاری \lr{UTF-8}؛ بدون هیچ دسترسی مستقیم به مخزن‌ها.
+    \item \textbf{لایهٔ سرویس (\lr{ir.ac.ptm.service}):} کلاس‌های \lr{UserService}، \lr{TaskListService}، \lr{TaskService}، \lr{SessionContext} و استراتژی \lr{PasswordHasher} (\lr{Sha256PasswordHasher}).
+    \item \textbf{لایهٔ قرارداد مخزن (\lr{ir.ac.ptm.repository}):} واسط‌های \lr{UserRepository}، \lr{TaskListRepository}، \lr{TaskRepository} و استثنای \lr{DataAccessException}.
+    \item \textbf{لایهٔ پیاده‌سازی درون‌حافظه‌ای (\lr{ir.ac.ptm.repository.memory}):} \lr{InMemoryUserRepository}، \lr{InMemoryTaskListRepository} و \lr{InMemoryTaskRepository}.
+    \item \textbf{لایهٔ مدل دامنه (\lr{ir.ac.ptm.model}):} موجودیت‌ها، شمارشی‌ها و رکوردهای خروجی (\lr{TaskListSummary}، \lr{OverdueTaskItem}).
+    \item \textbf{ریشهٔ ترکیب (\lr{ir.ac.ptm.bootstrap — AppBootstrap}):} تنها نقطهٔ ساخت اشیای عینی و تزریق آن‌ها به سازنده‌ها.
+\end{enumerate}
+
+\section{به‌کارگیری ۵ اصل \lr{SOLID}}
+\begin{itemize}
+    \item \textbf{تک‌مسئولیتی (\lr{SRP}):} تفکیک کامل وظایف تعامل کاربری (\lr{ConsoleApp})، منطق دامنه (\lr{*Service})، هش رمز (\lr{Sha256PasswordHasher}) و ذخیره‌سازی (\lr{InMemory*Repository}).
+    \item \textbf{باز/بسته (\lr{OCP}):} تعریف واسط \lr{PasswordHasher} و واسط‌های مخزن؛ افزودن الگوریتم هش یا مخزن جدید بدون تغییر کد سرویس‌ها ممکن است.
+    \item \textbf{جایگزینی لیسکوف (\lr{LSP}):} هر پیاده‌سازی منطبق با قرارداد واسط‌های مخزن و \lr{PasswordHasher} می‌تواند جایگزین پیاده‌سازی فعلی شود.
+    \item \textbf{تفکیک واسط (\lr{ISP}):} تفکیک مخزن‌ها به سه واسط متمرکز \lr{UserRepository}، \lr{TaskListRepository} و \lr{TaskRepository}.
+    \item \textbf{وارونگی وابستگی (\lr{DIP}):} وابستگی تمام سرویس‌ها به انتزاع‌ها و دریافت آن‌ها از طریق تزریق سازنده (\lr{Constructor Injection}).
+\end{itemize}
+
+\section{جدول تفکیک مسئولیت‌ها برای ۱۲ داستان کاربری}
+\begin{small}
+\begin{longtable}{p{2.3cm} p{3.6cm} p{4.6cm} p{3.8cm}}
+\toprule
+\textbf{داستان} & \textbf{لایهٔ \lr{CLI}} & \textbf{لایهٔ \lr{Service}} & \textbf{لایهٔ \lr{Repository}} \\
+\midrule
+\endhead
+\lr{US-01} ثبت‌نام & دریافت نام کاربری و رمز؛ چاپ نتیجه & \lr{trim}، بررسی طول رمز ($\ge 8$)، یکتایی، هش رمز & \lr{existsByUsername}، \lr{nextId}، \lr{save} \\
+\lr{US-02} ورود & دریافت ورودی و نمایش منوی کاربر/مهمان & بازیابی کاربر، تطبیق هش، ثبت در \lr{SessionContext} & \lr{findByUsername} \\
+\lr{US-03} خروج & اجرای خروج و بازگشت به منوی مهمان & بررسی نشست فعال و پاک‌سازی \lr{SessionContext} & --- \\
+\lr{US-04} ایجاد فهرست & دریافت نام و چاپ شناسه/نام & \lr{trim}، طول ۱ تا ۴۰، یکتایی در سطح کاربر & \lr{existsByOwnerIdAndName}، \lr{nextId}، \lr{save} \\
+\lr{US-05} مشاهدهٔ فهرست‌ها & چاپ فهرست‌ها یا پیام نبود فهرست & تجمیع فهرست‌های کاربر و شمارش کارهای \lr{UNDONE} & \lr{findByOwnerId}، \lr{countUndoneByListId} \\
+\lr{US-06} حذف فهرست & دریافت شناسه و چاپ نتیجه/خطا & بررسی مالکیت و خالی بودن کامل فهرست & \lr{findById}، \lr{existsByListId}، \lr{deleteById} \\
+\lr{US-07} افزودن کار & دریافت ورودی کار و مهلت اختیاری & بررسی مالکیت، عنوان (۱..۸۰)، اولویت، مهلت $\ge$ امروز & \lr{findById}، \lr{nextId}، \lr{save} \\
+\lr{US-08} مشاهدهٔ کارها & چاپ کارها یا عبارت «بدون مهلت» & بررسی مالکیت فهرست و بازیابی کارها & \lr{findById}، \lr{findByListId} \\
+\lr{US-09} ویرایش کار & دریافت مقادیر جدید و علامت \lr{-} برای حذف مهلت & منع ویرایش \lr{DONE}، اعتبارسنجی اتمیک و ذخیره & \lr{findById}، \lr{save} \\
+\lr{US-10} تغییر وضعیت & دریافت شناسه و انتخاب وضعیت مقصد & منع ثبت وضعیت فعلی و اعمال تغییر & \lr{findById}، \lr{save} \\
+\lr{US-11} حذف کار & پرسش تأیید پس از بررسی مالکیت & حذف تنها در صورت \lr{confirmed == true} & \lr{findById}، \lr{deleteById} \\
+\lr{US-12} کارهای عقب‌افتاده & چاپ کارهای عقب‌افتاده همراه با نام فهرست & فیلتر \lr{UNDONE} و \lr{dueDate < today} و مرتب‌سازی & \lr{findByOwnerId}، \lr{findByListIds} \\
+\bottomrule
+\caption{تفکیک مسئولیت‌های \lr{CLI / Service / Repository} برای هر ۱۲ داستان کاربری}
+\end{longtable}
+\end{small}
+
+\section{قراردادهای مخزن و تمایز نتیجهٔ خالی از خطای دسترسی}
+بر اساس اصل \lr{Design by Contract} در کتاب \lr{OOSE}، پیش‌شرط‌ها، پس‌شرط‌ها، نوع خروجی و استثناهای تمام متدهای مخزن‌ها در \lr{Javadoc} مستند شده‌اند. در تمام متدهای جست‌وجو:
+\begin{itemize}
+    \item \textbf{نتیجهٔ خالی:} نبودن داده به‌صورت \lr{Optional.empty()} (برای جست‌وجوی تک‌موردی) یا لیست خالی \lr{List.of()} برگردانده می‌شود.
+    \item \textbf{خطای دسترسی به داده:} خطای زیرساختی ذخیره‌سازی با پرتاب \lr{DataAccessException} از نبودن داده متمایز می‌شود.
+\end{itemize}
+
+% ==================== فصل ۳: نمودارهای UML 2.0 ====================
+\chapter{نمودارهای \lr{UML 2.0} مطابق کد نهایی}
+
+تمامی نمودارها بر اساس کد نهایی پس از بازطراحی مرحلهٔ ۳ و مطابق استاندارد کتاب \lr{\textit{Learning UML 2.0}} رسم شده‌اند.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../diagrams/class-diagram.png}
+    \caption{نمودار کلاس (\lr{Class Diagram}) معماری لایه‌ای نهایی}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../diagrams/object-diagram.png}
+    \caption{نمودار شیء (\lr{Object Diagram}) — نمای زمان اجرا}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../diagrams/activity-diagram.png}
+    \caption{نمودار فعالیت (\lr{Activity Diagram}) — جریان ویرایش اتمیک کار (\lr{US-09})}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../diagrams/component-diagram.png}
+    \caption{نمودار کامپوننت (\lr{Component Diagram}) با واسط‌های \lr{Provided} و \lr{Required}}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{../diagrams/deployment-diagram.png}
+    \caption{نمودار استقرار (\lr{Deployment Diagram}) محیط اجرای محلی}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../diagrams/sequence-diagram.png}
+    \caption{نمودار توالی امتیازی (\lr{Sequence Diagram}) — سناریوی ویرایش اتمیک کار با بلوک‌های \lr{alt}}
+\end{figure}
+
+% ==================== فصل ۴: مقایسه رفتار پیش و پس از بازطراحی ====================
+\chapter{بررسی و مقایسهٔ رفتار پیش و پس از بازطراحی}
+
+برای اثبات حفظ ۱۰۰٪ رفتار برنامه پس از بازطراحی، خروجی پایهٔ مرحلهٔ ۲ (تگ \lr{v0.1.0-initial}) با نتایج پس از بازطراحی مرحلهٔ ۳ مقایسه شد. تمام ۶۴ تست \lr{JUnit 5} (شامل ۶۰ تست داستان‌های کاربری، ۱ تست \lr{UTF-8} و ۳ تست قرارداد مخزن و \lr{SOLID}) با موفقیت کامل و بدون هیچ شکست یا خطا پاس شدند.
+
+\begin{small}
+\begin{longtable}{p{1.6cm} p{3.2cm} p{4.0cm} p{4.0cm} p{1.6cm}}
+\toprule
+\textbf{کد} & \textbf{داستان} & \textbf{پیش از بازطراحی} & \textbf{پس از بازطراحی} & \textbf{انطباق} \\
+\midrule
+\endhead
+\lr{US-01} & ثبت‌نام & \lr{UserService} + هش مستقیم & \lr{UserRepository} + \lr{PasswordHasher} & ۱۰۰٪ \\
+\lr{US-02} & ورود & حفظ حالت مهمان در خطا & یکسان با \lr{findByUsername} & ۱۰۰٪ \\
+\lr{US-03} & خروج & پاک شدن نشست در حافظه & یکسان با \lr{SessionContext} & ۱۰۰٪ \\
+\lr{US-04} & ایجاد فهرست & طول ۱..۴۰ و یکتایی کاربر & یکسان با \lr{TaskListRepository} & ۱۰۰٪ \\
+\lr{US-05} & مشاهدهٔ فهرست‌ها & شمارنده از طریق هوک & یکسان با \lr{countUndoneByListId} & ۱۰۰٪ \\
+\lr{US-06} & حذف فهرست & منع حذف فهرست غیرخالی & یکسان با \lr{existsByListId} & ۱۰۰٪ \\
+\lr{US-07} & افزودن کار & اعتبارسنجی + \lr{Clock} & یکسان با \lr{TaskRepository.save} & ۱۰۰٪ \\
+\lr{US-08} & مشاهدهٔ کارها & برچسب دقیق «بدون مهلت» & یکسان با \lr{findByListId} & ۱۰۰٪ \\
+\lr{US-09} & ویرایش کار & اتمیک + منع \lr{DONE} & یکسان + ذخیره در مخزن & ۱۰۰٪ \\
+\lr{US-10} & تغییر وضعیت & رد وضعیت تکراری & یکسان با \lr{TaskRepository} & ۱۰۰٪ \\
+\lr{US-11} & حذف کار & مالکیت + تأیید کاربر & یکسان با \lr{deleteById} & ۱۰۰٪ \\
+\lr{US-12} & کارهای عقب‌افتاده & فیلتر و مرتب‌سازی صعودی & یکسان با \lr{findByListIds} & ۱۰۰٪ \\
+\bottomrule
+\caption{جدول مقایسهٔ رفتار ۱۲ داستان کاربری پیش و پس از بازطراحی}
+\end{longtable}
+\end{small}
+
+\section{نتیجهٔ نهایی اجرای تست‌ها}
+\begin{itemize}
+    \item \textbf{دستور اجرا:} \lr{\texttt{mvn -o test}}
+    \item \textbf{نتیجه:} \lr{\texttt{Tests run: 64, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS}}
+\end{itemize}
+
+\end{document}
