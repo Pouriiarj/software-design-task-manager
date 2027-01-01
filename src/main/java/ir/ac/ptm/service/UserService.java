@@ -33,6 +33,22 @@ public class UserService {
         return user;
     }
 
+    public User login(String rawUsername, String rawPassword) {
+        if (rawUsername == null || rawUsername.trim().isEmpty() || rawPassword == null || rawPassword.isEmpty()) {
+            throw new IllegalArgumentException("نام کاربری و رمز عبور الزامی هستند.");
+        }
+        String username = rawUsername.trim();
+        User user = usersByUsername.get(username);
+        if (user == null) {
+            throw new IllegalArgumentException("نام کاربری یا رمز عبور نادرست است.");
+        }
+        String candidateHash = PasswordHashUtil.sha256(rawPassword);
+        if (!user.getPasswordHash().equals(candidateHash)) {
+            throw new IllegalArgumentException("نام کاربری یا رمز عبور نادرست است.");
+        }
+        return user;
+    }
+
     public Optional<User> findByUsername(String rawUsername) {
         if (rawUsername == null) {
             return Optional.empty();
