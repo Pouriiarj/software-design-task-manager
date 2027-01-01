@@ -53,6 +53,32 @@ public class TaskService {
                 .toList();
     }
 
+    public Task editTask(long taskId, String rawNewTitle, String rawNewPriority, String rawNewDueDate) {
+        Task task = requireOwnedTask(taskId);
+        if (!task.isUndone()) {
+            throw new IllegalStateException("فقط کار انجام‌نشده قابل ویرایش است.");
+        }
+
+        // اعتبارسنجی اتمیک تمام مقادیر جدید پیش از اعمال هرگونه تغییر
+        String newTitle = validateTitle(rawNewTitle);
+        Priority newPriority = Priority.fromInput(rawNewPriority);
+        String normalizedDueInput = (rawNewDueDate != null && "-".equals(rawNewDueDate.trim())) ? "" : rawNewDueDate;
+        LocalDate newDueDate = parseAndValidateDueDate(normalizedDueInput);
+
+        task.editDetails(newTitle, newPriority, newDueDate);
+        return task;
+    }
+
+    public Task requireOwnedTask(long taskId) {
+        sessionContext.requireAuthenticatedUser();
+        Task task = tasksById.get(taskId);
+        if (task == null) {
+            throw new NotFoundException();
+        }
+        taskListService.requireOwnedList(task.getListId());
+        return task;
+    }
+
     public int countUndoneTasksInList(long listId) {
         return (int) tasksById.values().stream()
                 .filter(task -> task.getListId() == listId && task.getStatus() == TaskStatus.UNDONE)

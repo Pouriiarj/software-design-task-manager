@@ -45,4 +45,24 @@ public class Task {
     public TaskStatus getStatus() {
         return status;
     }
+
+    public boolean isUndone() {
+        return status == TaskStatus.UNDONE;
+    }
+
+    public void editDetails(String newTitle, Priority newPriority, LocalDate newDueDate) {
+        if (!isUndone()) {
+            throw new IllegalStateException("فقط کار انجام‌نشده قابل ویرایش است.");
+        }
+        this.title = newTitle;
+        this.priority = newPriority;
+        this.dueDate = newDueDate;
+    }
+
+    public void changeStatus(TaskStatus targetStatus) {
+        if (targetStatus == null || targetStatus == this.status) {
+            throw new IllegalArgumentException("وضعیت جدید باید متفاوت از وضعیت فعلی باشد.");
+        }
+        this.status = targetStatus;
+    }
 }

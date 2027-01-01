@@ -99,7 +99,8 @@ public class ConsoleApp {
             case "4" -> handleDeleteList();
             case "5" -> handleAddTask();
             case "6" -> handleViewListTasks();
-            case "7" -> handleLogout();
+            case "7" -> handleEditTask();
+            case "8" -> handleLogout();
             case "0" -> {
                 out.println("خروج از برنامه. خدانگهدار!");
                 return false;
@@ -128,7 +129,8 @@ public class ConsoleApp {
         out.println("4. حذف فهرست");
         out.println("5. افزودن کار جدید");
         out.println("6. مشاهدهٔ کارهای یک فهرست");
-        out.println("7. خروج از حساب کاربری");
+        out.println("7. ویرایش کار");
+        out.println("8. خروج از حساب کاربری");
         out.println("0. خروج از برنامه");
         out.print("انتخاب شما: ");
     }
@@ -304,6 +306,47 @@ public class ConsoleApp {
                         + " | وضعیت: " + task.getStatus().getPersianLabel());
             }
         } catch (NotFoundException | UnauthorizedException e) {
+            out.println("خطا: " + e.getMessage());
+        }
+    }
+
+    private void handleEditTask() {
+        out.print("شناسهٔ کار برای ویرایش: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String rawTaskId = scanner.nextLine().trim();
+        long taskId;
+        try {
+            taskId = Long.parseLong(rawTaskId);
+        } catch (NumberFormatException e) {
+            out.println("خطا: شناسه باید یک عدد معتبر باشد.");
+            return;
+        }
+
+        out.print("عنوان جدید (۱ تا ۸۰ نویسه): ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String newTitle = scanner.nextLine();
+
+        out.print("اولویت جدید (کم / متوسط / زیاد): ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String newPriority = scanner.nextLine();
+
+        out.print("مهلت جدید (YYYY-MM-DD یا خالی / - برای حذف مهلت): ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String newDueDate = scanner.nextLine();
+
+        try {
+            Task updated = taskService.editTask(taskId, newTitle, newPriority, newDueDate);
+            out.println("کار با موفقیت ویرایش شد. شناسه: " + updated.getId()
+                    + " | عنوان: " + updated.getTitle());
+        } catch (IllegalArgumentException | IllegalStateException | NotFoundException | UnauthorizedException e) {
             out.println("خطا: " + e.getMessage());
         }
     }
