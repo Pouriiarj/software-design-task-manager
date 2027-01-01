@@ -51,7 +51,7 @@
   - `+ getId() : UserId`
   - `+ getUsername() : Username`
   - `+ getPasswordHash() : PasswordHash`
-  - `+ verifyPassword(rawPassword : String, hasher : PasswordHasher) : boolean`
+  - `+ matchesPasswordHash(candidateHash : PasswordHash) : boolean`
 
 ### `TaskList`
 - **فیلدها:**
@@ -83,4 +83,5 @@
   - `+ getStatus() : TaskStatus`
   - `+ editDetails(newTitle : TaskTitle, newPriority : Priority, newDueDate : DueDate) : void` *(پیش‌شرط: وضعیت `UNDONE` باشد؛ اعمال اتمیک هر سه فیلد)*
   - `+ changeStatus(targetStatus : TaskStatus) : void` *(پیش‌شرط: `targetStatus != status`)*
+  - `+ isUndone() : boolean` *(بررسی انجام‌نشده بودن کار، پیش‌شرط ویرایش)*
   - `+ isOverdue(today : LocalDate) : boolean` *(`status == UNDONE && dueDate != null && dueDate.isBefore(today)`)*

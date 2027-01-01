@@ -14,7 +14,7 @@ package "Entities" {
     + getId() : UserId
     + getUsername() : Username
     + getPasswordHash() : PasswordHash
-    + verifyPassword(rawPassword : String, hasher : PasswordHasher) : boolean
+    + matchesPasswordHash(candidateHash : PasswordHash) : boolean
   }
 
   class TaskList <<Entity>> {
@@ -44,6 +44,7 @@ package "Entities" {
     + getStatus() : TaskStatus
     + editDetails(newTitle : TaskTitle, newPriority : Priority, newDueDate : DueDate) : void
     + changeStatus(targetStatus : TaskStatus) : void
+    + isUndone() : boolean
     + isOverdue(today : LocalDate) : boolean
   }
 }
