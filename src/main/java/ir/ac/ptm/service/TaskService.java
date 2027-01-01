@@ -5,34 +5,35 @@ import ir.ac.ptm.model.Priority;
 import ir.ac.ptm.model.Task;
 import ir.ac.ptm.model.TaskList;
 import ir.ac.ptm.model.TaskStatus;
+import ir.ac.ptm.repository.TaskRepository;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
- * سرویس مدیریت کارها با ذخیره‌سازی درون‌حافظه‌ای مستقیم (نسخهٔ اولیهٔ مرحلهٔ ۲).
+ * سرویس مدیریت کارها در معماری لایه‌ای با تزریق وابستگی از طریق سازنده.
  */
 public class TaskService {
-    private final Map<Long, Task> tasksById = new LinkedHashMap<>();
-    private final SessionContext sessionContext;
+    private final TaskRepository taskRepository;
     private final TaskListService taskListService;
+    private final SessionContext sessionContext;
     private final Clock clock;
-    private long nextTaskId = 1L;
 
-    public TaskService(SessionContext sessionContext, TaskListService taskListService) {
-        this(sessionContext, taskListService, Clock.systemDefaultZone());
-    }
-
-    public TaskService(SessionContext sessionContext, TaskListService taskListService, Clock clock) {
-        this.sessionContext = sessionContext;
-        this.taskListService = taskListService;
-        this.clock = clock;
-        this.taskListService.bindTaskStats(this::countUndoneTasksInList, this::hasAnyTasksInList);
+    public TaskService(
+            TaskRepository taskRepository,
+            TaskListService taskListService,
+            SessionContext sessionContext,
+            Clock clock
+    ) {
+        this.taskRepository = Objects.requireNonNull(taskRepository, "taskRepository");
+        this.taskListService = Objects.requireNonNull(taskListService, "taskListService");
+        this.sessionContext = Objects.requireNonNull(sessionContext, "sessionContext");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     public Task addTask(long listId, String rawTitle, String rawPriority, String rawDueDate) {
@@ -43,17 +44,14 @@ public class TaskService {
         Priority priority = Priority.fromInput(rawPriority);
         LocalDate dueDate = parseAndValidateDueDate(rawDueDate);
 
-        Task task = new Task(nextTaskId++, listId, title, priority, dueDate);
-        tasksById.put(task.getId(), task);
-        return task;
+        Task task = new Task(taskRepository.nextId(), listId, title, priority, dueDate);
+        return taskRepository.save(task);
     }
 
     public List<Task> getTasksInList(long listId) {
         sessionContext.requireAuthenticatedUser();
         taskListService.requireOwnedList(listId);
-        return tasksById.values().stream()
-                .filter(task -> task.getListId() == listId)
-                .toList();
+        return taskRepository.findByListId(listId);
     }
 
     public Task editTask(long taskId, String rawNewTitle, String rawNewPriority, String rawNewDueDate) {
@@ -69,7 +67,7 @@ public class TaskService {
         LocalDate newDueDate = parseAndValidateDueDate(normalizedDueInput);
 
         task.editDetails(newTitle, newPriority, newDueDate);
-        return task;
+        return taskRepository.save(task);
     }
 
     public Task changeTaskStatus(long taskId, TaskStatus targetStatus) {
@@ -81,7 +79,7 @@ public class TaskService {
             throw new IllegalStateException("کار هم‌اکنون در وضعیت «" + targetStatus.getPersianLabel() + "» است.");
         }
         task.changeStatus(targetStatus);
-        return task;
+        return taskRepository.save(task);
     }
 
     public boolean deleteTask(long taskId, boolean confirmed) {
@@ -89,7 +87,7 @@ public class TaskService {
         if (!confirmed) {
             return false;
         }
-        tasksById.remove(task.getId());
+        taskRepository.deleteById(task.getId());
         return true;
     }
 
@@ -97,9 +95,12 @@ public class TaskService {
         sessionContext.requireAuthenticatedUser();
         LocalDate today = LocalDate.now(clock);
         Map<Long, TaskList> ownedLists = taskListService.getOwnedListsMap();
+        if (ownedLists.isEmpty()) {
+            return List.of();
+        }
 
-        return tasksById.values().stream()
-                .filter(task -> ownedLists.containsKey(task.getListId()) && task.isOverdue(today))
+        return taskRepository.findByListIds(ownedLists.keySet()).stream()
+                .filter(task -> task.isOverdue(today))
                 .map(task -> new OverdueTaskItem(
                         task.getId(),
                         task.getTitle(),
@@ -114,27 +115,14 @@ public class TaskService {
 
     public Task requireOwnedTask(long taskId) {
         sessionContext.requireAuthenticatedUser();
-        Task task = tasksById.get(taskId);
-        if (task == null) {
-            throw new NotFoundException();
-        }
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(NotFoundException::new);
         taskListService.requireOwnedList(task.getListId());
         return task;
     }
 
-    public int countUndoneTasksInList(long listId) {
-        return (int) tasksById.values().stream()
-                .filter(task -> task.getListId() == listId && task.getStatus() == TaskStatus.UNDONE)
-                .count();
-    }
-
-    public boolean hasAnyTasksInList(long listId) {
-        return tasksById.values().stream()
-                .anyMatch(task -> task.getListId() == listId);
-    }
-
     public int countAllTasks() {
-        return tasksById.size();
+        return taskRepository.count();
     }
 
     private String validateTitle(String rawTitle) {

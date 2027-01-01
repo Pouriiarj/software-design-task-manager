@@ -4,7 +4,11 @@ import ir.ac.ptm.model.OverdueTaskItem;
 import ir.ac.ptm.model.Task;
 import ir.ac.ptm.model.TaskList;
 import ir.ac.ptm.model.TaskStatus;
+import ir.ac.ptm.repository.memory.InMemoryTaskListRepository;
+import ir.ac.ptm.repository.memory.InMemoryTaskRepository;
+import ir.ac.ptm.repository.memory.InMemoryUserRepository;
 import ir.ac.ptm.service.SessionContext;
+import ir.ac.ptm.service.Sha256PasswordHasher;
 import ir.ac.ptm.service.TaskListService;
 import ir.ac.ptm.service.TaskService;
 import ir.ac.ptm.service.UnauthorizedException;
@@ -67,9 +71,12 @@ class OverdueTasksTest {
     void setUp() {
         clock = new MutableClock(Instant.parse("2027-01-01T10:00:00Z"));
         sessionContext = new SessionContext();
-        userService = new UserService(sessionContext);
-        taskListService = new TaskListService(sessionContext);
-        taskService = new TaskService(sessionContext, taskListService, clock);
+        InMemoryUserRepository userRepository = new InMemoryUserRepository();
+        InMemoryTaskListRepository taskListRepository = new InMemoryTaskListRepository();
+        InMemoryTaskRepository taskRepository = new InMemoryTaskRepository();
+        userService = new UserService(userRepository, new Sha256PasswordHasher(), sessionContext);
+        taskListService = new TaskListService(taskListRepository, taskRepository, sessionContext);
+        taskService = new TaskService(taskRepository, taskListService, sessionContext, clock);
         userService.register("pouria", "password123");
         userService.register("ali", "password123");
     }

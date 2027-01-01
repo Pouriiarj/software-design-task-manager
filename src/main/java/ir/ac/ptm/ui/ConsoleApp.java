@@ -30,14 +30,6 @@ public class ConsoleApp {
     private final Scanner scanner;
     private final PrintStream out;
 
-    public ConsoleApp(UserService userService, InputStream in, PrintStream out) {
-        this(userService, new TaskListService(userService.getSessionContext()), in, out);
-    }
-
-    public ConsoleApp(UserService userService, TaskListService taskListService, InputStream in, PrintStream out) {
-        this(userService, taskListService, new TaskService(userService.getSessionContext(), taskListService), in, out);
-    }
-
     public ConsoleApp(
             UserService userService,
             TaskListService taskListService,
