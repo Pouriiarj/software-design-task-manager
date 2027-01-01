@@ -11,7 +11,16 @@ import java.util.Optional;
  */
 public class UserService {
     private final Map<String, User> usersByUsername = new LinkedHashMap<>();
+    private final SessionContext sessionContext;
     private long nextUserId = 1L;
+
+    public UserService() {
+        this(new SessionContext());
+    }
+
+    public UserService(SessionContext sessionContext) {
+        this.sessionContext = sessionContext;
+    }
 
     public User register(String rawUsername, String rawPassword) {
         if (rawUsername == null || rawUsername.trim().isEmpty()) {
@@ -46,7 +55,17 @@ public class UserService {
         if (!user.getPasswordHash().equals(candidateHash)) {
             throw new IllegalArgumentException("نام کاربری یا رمز عبور نادرست است.");
         }
+        sessionContext.login(user);
         return user;
+    }
+
+    public void logout() {
+        sessionContext.requireAuthenticatedUser();
+        sessionContext.logout();
+    }
+
+    public SessionContext getSessionContext() {
+        return sessionContext;
     }
 
     public Optional<User> findByUsername(String rawUsername) {

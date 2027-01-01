@@ -1,6 +1,8 @@
 package ir.ac.ptm.ui;
 
 import ir.ac.ptm.model.User;
+import ir.ac.ptm.service.SessionContext;
+import ir.ac.ptm.service.UnauthorizedException;
 import ir.ac.ptm.service.UserService;
 
 import java.io.InputStream;
@@ -13,12 +15,13 @@ import java.util.Scanner;
  */
 public class ConsoleApp {
     private final UserService userService;
+    private final SessionContext sessionContext;
     private final Scanner scanner;
     private final PrintStream out;
-    private User currentUser;
 
     public ConsoleApp(UserService userService, InputStream in, PrintStream out) {
         this.userService = userService;
+        this.sessionContext = userService.getSessionContext();
         this.scanner = new Scanner(in, StandardCharsets.UTF_8);
         this.out = new PrintStream(out, true, StandardCharsets.UTF_8);
     }
@@ -26,7 +29,7 @@ public class ConsoleApp {
     public void start() {
         boolean running = true;
         while (running) {
-            if (currentUser == null) {
+            if (!sessionContext.isAuthenticated()) {
                 running = handleGuestLoop();
             } else {
                 running = handleUserLoop();
@@ -35,7 +38,7 @@ public class ConsoleApp {
     }
 
     public User getCurrentUser() {
-        return currentUser;
+        return sessionContext.getCurrentUser().orElse(null);
     }
 
     private boolean handleGuestLoop() {
@@ -62,9 +65,11 @@ public class ConsoleApp {
             return false;
         }
         String choice = scanner.nextLine().trim();
+        User currentUser = sessionContext.requireAuthenticatedUser();
         switch (choice) {
             case "1" -> out.println("کاربر جاری: " + currentUser.getUsername()
                     + " (شناسه: " + currentUser.getId() + ")");
+            case "2" -> handleLogout();
             case "0" -> {
                 out.println("خروج از برنامه. خدانگهدار!");
                 return false;
@@ -84,9 +89,11 @@ public class ConsoleApp {
     }
 
     private void printUserMenu() {
+        User currentUser = sessionContext.requireAuthenticatedUser();
         out.println();
         out.println("=== منوی کاربر (" + currentUser.getUsername() + ") ===");
         out.println("1. نمایش اطلاعات کاربر جاری");
+        out.println("2. خروج از حساب کاربری");
         out.println("0. خروج از برنامه");
         out.print("انتخاب شما: ");
     }
@@ -127,9 +134,18 @@ public class ConsoleApp {
         String password = scanner.nextLine();
 
         try {
-            currentUser = userService.login(username, password);
-            out.println("ورود با موفقیت انجام شد. خوش آمدید، " + currentUser.getUsername() + "!");
+            User loggedIn = userService.login(username, password);
+            out.println("ورود با موفقیت انجام شد. خوش آمدید، " + loggedIn.getUsername() + "!");
         } catch (IllegalArgumentException e) {
+            out.println("خطا: " + e.getMessage());
+        }
+    }
+
+    private void handleLogout() {
+        try {
+            userService.logout();
+            out.println("از حساب کاربری خود خارج شدید.");
+        } catch (UnauthorizedException e) {
             out.println("خطا: " + e.getMessage());
         }
     }

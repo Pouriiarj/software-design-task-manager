@@ -1,5 +1,6 @@
 package ir.ac.ptm.bootstrap;
 
+import ir.ac.ptm.service.SessionContext;
 import ir.ac.ptm.service.UserService;
 import ir.ac.ptm.ui.ConsoleApp;
 
@@ -14,7 +15,8 @@ public final class AppBootstrap {
     }
 
     public static void run() {
-        UserService userService = new UserService();
+        SessionContext sessionContext = new SessionContext();
+        UserService userService = new UserService(sessionContext);
         PrintStream utf8Out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         ConsoleApp app = new ConsoleApp(userService, System.in, utf8Out);
         app.start();
