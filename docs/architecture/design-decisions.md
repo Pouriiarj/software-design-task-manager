@@ -1,6 +1,6 @@
 # تصمیم‌های طراحی، معماری لایه‌ای و اصول SOLID
 
-این مستند تصمیم‌های معماری و بازطراحی مرحلهٔ ۳ را بر پایهٔ کتاب **Object-Oriented Software Engineering: Using UML, Patterns, and Java** (نوشتهٔ *Bernd Bruegge* و *Allen H. Dutoit*) تشریح می‌کند.
+این مستند تصمیم‌های معماری و بازطراحی مرحلهٔ ۳ را تشریح می‌کند.
 
 ---
 
