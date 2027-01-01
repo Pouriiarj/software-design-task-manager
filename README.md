@@ -5,7 +5,7 @@
 - **دانشجو:** پوریا ارجمندی نژاد
 - **شماره دانشجویی:** 40213404
 - **استاد درس:** دکتر فلاح
-- **زبان و ابزارها:** Java 21 (استاندارد، بدون فریم‌ورک)، Maven، JUnit 5، PlantUML، XeLaTeX
+- **زبان و ابزارها:** Java 21 ، Maven، JUnit 5، PlantUML، XeLaTeX
 - **مخزن GitHub:** [Pouriiarj/software-design-task-manager](https://github.com/Pouriiarj/software-design-task-manager)
 
 ---
