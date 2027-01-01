@@ -1,5 +1,6 @@
 package ir.ac.ptm.ui;
 
+import ir.ac.ptm.model.OverdueTaskItem;
 import ir.ac.ptm.model.Task;
 import ir.ac.ptm.model.TaskList;
 import ir.ac.ptm.model.TaskListSummary;
@@ -103,7 +104,8 @@ public class ConsoleApp {
             case "7" -> handleEditTask();
             case "8" -> handleChangeTaskStatus();
             case "9" -> handleDeleteTask();
-            case "10" -> handleLogout();
+            case "10" -> handleViewOverdueTasks();
+            case "11" -> handleLogout();
             case "0" -> {
                 out.println("خروج از برنامه. خدانگهدار!");
                 return false;
@@ -135,7 +137,8 @@ public class ConsoleApp {
         out.println("7. ویرایش کار");
         out.println("8. تغییر وضعیت کار");
         out.println("9. حذف کار");
-        out.println("10. خروج از حساب کاربری");
+        out.println("10. مشاهدهٔ کارهای عقب‌افتاده");
+        out.println("11. خروج از حساب کاربری");
         out.println("0. خروج از برنامه");
         out.print("انتخاب شما: ");
     }
@@ -424,6 +427,26 @@ public class ConsoleApp {
                 out.println("حذف کار لغو شد؛ کار در فهرست باقی ماند.");
             }
         } catch (NotFoundException | UnauthorizedException e) {
+            out.println("خطا: " + e.getMessage());
+        }
+    }
+
+    private void handleViewOverdueTasks() {
+        try {
+            List<OverdueTaskItem> items = taskService.getOverdueTasks();
+            if (items.isEmpty()) {
+                out.println("هیچ کار عقب‌افتاده‌ای ندارید.");
+                return;
+            }
+            out.println("=== کارهای عقب‌افتاده ===");
+            for (OverdueTaskItem item : items) {
+                out.println("شناسه: " + item.taskId()
+                        + " | عنوان: " + item.title()
+                        + " | فهرست: " + item.listName()
+                        + " | اولویت: " + item.priority().getPersianLabel()
+                        + " | مهلت: " + item.dueDate());
+            }
+        } catch (UnauthorizedException e) {
             out.println("خطا: " + e.getMessage());
         }
     }

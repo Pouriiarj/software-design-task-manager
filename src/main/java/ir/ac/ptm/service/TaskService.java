@@ -1,12 +1,15 @@
 package ir.ac.ptm.service;
 
+import ir.ac.ptm.model.OverdueTaskItem;
 import ir.ac.ptm.model.Priority;
 import ir.ac.ptm.model.Task;
+import ir.ac.ptm.model.TaskList;
 import ir.ac.ptm.model.TaskStatus;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,6 +91,25 @@ public class TaskService {
         }
         tasksById.remove(task.getId());
         return true;
+    }
+
+    public List<OverdueTaskItem> getOverdueTasks() {
+        sessionContext.requireAuthenticatedUser();
+        LocalDate today = LocalDate.now(clock);
+        Map<Long, TaskList> ownedLists = taskListService.getOwnedListsMap();
+
+        return tasksById.values().stream()
+                .filter(task -> ownedLists.containsKey(task.getListId()) && task.isOverdue(today))
+                .map(task -> new OverdueTaskItem(
+                        task.getId(),
+                        task.getTitle(),
+                        ownedLists.get(task.getListId()).getName(),
+                        task.getPriority(),
+                        task.getDueDate()
+                ))
+                .sorted(Comparator.comparing(OverdueTaskItem::dueDate)
+                        .thenComparingLong(OverdueTaskItem::taskId))
+                .toList();
     }
 
     public Task requireOwnedTask(long taskId) {

@@ -50,6 +50,10 @@ public class Task {
         return status == TaskStatus.UNDONE;
     }
 
+    public boolean isOverdue(LocalDate today) {
+        return isUndone() && dueDate != null && dueDate.isBefore(today);
+    }
+
     public void editDetails(String newTitle, Priority newPriority, LocalDate newDueDate) {
         if (!isUndone()) {
             throw new IllegalStateException("فقط کار انجام‌نشده قابل ویرایش است.");

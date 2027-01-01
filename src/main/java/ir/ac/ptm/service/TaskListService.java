@@ -70,6 +70,17 @@ public class TaskListService {
         return list;
     }
 
+    public Map<Long, TaskList> getOwnedListsMap() {
+        User currentUser = sessionContext.requireAuthenticatedUser();
+        Map<Long, TaskList> owned = new LinkedHashMap<>();
+        for (TaskList list : taskListsById.values()) {
+            if (list.getOwnerId() == currentUser.getId()) {
+                owned.put(list.getId(), list);
+            }
+        }
+        return owned;
+    }
+
     public void bindTaskStats(LongToIntFunction undoneTasksCounter, LongPredicate anyTasksPredicate) {
         this.undoneTasksCounter = undoneTasksCounter;
         this.anyTasksPredicate = anyTasksPredicate;
