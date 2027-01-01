@@ -1,7 +1,9 @@
 package ir.ac.ptm.ui;
 
+import ir.ac.ptm.model.TaskList;
 import ir.ac.ptm.model.User;
 import ir.ac.ptm.service.SessionContext;
+import ir.ac.ptm.service.TaskListService;
 import ir.ac.ptm.service.UnauthorizedException;
 import ir.ac.ptm.service.UserService;
 
@@ -15,12 +17,18 @@ import java.util.Scanner;
  */
 public class ConsoleApp {
     private final UserService userService;
+    private final TaskListService taskListService;
     private final SessionContext sessionContext;
     private final Scanner scanner;
     private final PrintStream out;
 
     public ConsoleApp(UserService userService, InputStream in, PrintStream out) {
+        this(userService, new TaskListService(userService.getSessionContext()), in, out);
+    }
+
+    public ConsoleApp(UserService userService, TaskListService taskListService, InputStream in, PrintStream out) {
         this.userService = userService;
+        this.taskListService = taskListService;
         this.sessionContext = userService.getSessionContext();
         this.scanner = new Scanner(in, StandardCharsets.UTF_8);
         this.out = new PrintStream(out, true, StandardCharsets.UTF_8);
@@ -69,7 +77,8 @@ public class ConsoleApp {
         switch (choice) {
             case "1" -> out.println("کاربر جاری: " + currentUser.getUsername()
                     + " (شناسه: " + currentUser.getId() + ")");
-            case "2" -> handleLogout();
+            case "2" -> handleCreateList();
+            case "3" -> handleLogout();
             case "0" -> {
                 out.println("خروج از برنامه. خدانگهدار!");
                 return false;
@@ -93,7 +102,8 @@ public class ConsoleApp {
         out.println();
         out.println("=== منوی کاربر (" + currentUser.getUsername() + ") ===");
         out.println("1. نمایش اطلاعات کاربر جاری");
-        out.println("2. خروج از حساب کاربری");
+        out.println("2. ایجاد فهرست جدید");
+        out.println("3. خروج از حساب کاربری");
         out.println("0. خروج از برنامه");
         out.print("انتخاب شما: ");
     }
@@ -137,6 +147,22 @@ public class ConsoleApp {
             User loggedIn = userService.login(username, password);
             out.println("ورود با موفقیت انجام شد. خوش آمدید، " + loggedIn.getUsername() + "!");
         } catch (IllegalArgumentException e) {
+            out.println("خطا: " + e.getMessage());
+        }
+    }
+
+    private void handleCreateList() {
+        out.print("نام فهرست (۱ تا ۴۰ نویسه): ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String listName = scanner.nextLine();
+
+        try {
+            TaskList created = taskListService.createList(listName);
+            out.println("فهرست با موفقیت ایجاد شد. شناسه: " + created.getId()
+                    + " | نام: " + created.getName());
+        } catch (IllegalArgumentException | UnauthorizedException e) {
             out.println("خطا: " + e.getMessage());
         }
     }
