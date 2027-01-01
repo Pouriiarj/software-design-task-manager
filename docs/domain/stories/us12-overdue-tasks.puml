@@ -1,0 +1,34 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Domain Story: US-12 View Overdue Tasks
+
+frame "Main Path (Happy Flow)" {
+  actor "Authenticated User" as user
+  rectangle "Task Manager System" as sys
+  database "TaskList & Task Store" as store
+  artifact "Sorted Overdue Tasks\n(taskId, title, listName, priority, dueDate)" as report
+
+  user --> sys : 1. requests overdue tasks from
+  sys --> store : 2. queries all lists owned by currentUser
+  sys --> store : 3. filters tasks: status == UNDONE AND dueDate < today
+  sys --> sys : 4. sorts by dueDate ASC, then taskId ASC
+  sys --> report : 5. builds report with listName
+  report --> user : 6. displays to
+}
+
+frame "Alternative & Error Paths (Separate)" {
+  actor "Authenticated User" as u_alt
+  rectangle "Task Manager System" as s_alt
+  database "Task Store" as st_alt
+  artifact "No Overdue Tasks Notice" as empty_msg
+
+  u_alt --> s_alt : A1. requests overdue tasks
+  s_alt --> st_alt : A2. finds 0 matching tasks (none < today or all DONE)
+  s_alt --> empty_msg : A3. generates
+  empty_msg --> u_alt : A4. displays empty overdue-tasks message
+}
+@enduml

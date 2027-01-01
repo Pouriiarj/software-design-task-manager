@@ -1,0 +1,40 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Domain Story: US-10 Change Task Status
+
+frame "Main Path (Happy Flow)" {
+  actor "Authenticated User" as user
+  artifact "Status Request\n(taskId, targetStatus: DONE/UNDONE)" as req
+  rectangle "Task Manager System" as sys
+  database "Task Store" as store
+  artifact "Updated Task" as task
+  artifact "Status Update Confirmation" as ok
+
+  user --> req : 1. specifies
+  req --> sys : 2. submits to
+  sys --> store : 3. verifies task exists & belongs to currentUser
+  sys --> sys : 4. verifies targetStatus != currentStatus
+  sys --> task : 5. updates status in
+  task --> store : 6. saves (reflected in US-05 count)
+  sys --> ok : 7. displays confirmation to user
+}
+
+frame "Alternative & Error Paths (Separate)" {
+  actor "Authenticated User" as u_alt
+  rectangle "Task Manager System" as s_alt
+  artifact "Error: Item Not Found" as err_nf
+  artifact "Error: Task Already Has Target Status" as err_same
+
+  u_alt --> s_alt : A1. targets missing or another user's taskId
+  s_alt --> err_nf : A2. rejects & leaves store unchanged
+  err_nf --> u_alt : A3. displays exact 'Item not found' message
+
+  u_alt --> s_alt : B1. requests status equal to current status
+  s_alt --> err_same : B2. rejects redundant transition
+  err_same --> u_alt : B3. displays status-already-set error
+}
+@enduml
