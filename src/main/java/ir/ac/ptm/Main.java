@@ -1,7 +1,9 @@
 package ir.ac.ptm;
 
+import ir.ac.ptm.bootstrap.AppBootstrap;
+
 public class Main {
     public static void main(String[] args) {
-        System.out.println("سامانهٔ مدیریت کارهای شخصی");
+        AppBootstrap.run();
     }
 }

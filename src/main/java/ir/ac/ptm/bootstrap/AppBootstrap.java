@@ -1,0 +1,22 @@
+package ir.ac.ptm.bootstrap;
+
+import ir.ac.ptm.service.UserService;
+import ir.ac.ptm.ui.ConsoleApp;
+
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * نقطهٔ راه‌اندازی اولیهٔ برنامه.
+ */
+public final class AppBootstrap {
+    private AppBootstrap() {
+    }
+
+    public static void run() {
+        UserService userService = new UserService();
+        PrintStream utf8Out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+        ConsoleApp app = new ConsoleApp(userService, System.in, utf8Out);
+        app.start();
+    }
+}
