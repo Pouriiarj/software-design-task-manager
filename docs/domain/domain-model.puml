@@ -1,0 +1,136 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+title Domain Model — Personal Task Manager CLI
+
+package "Entities" {
+  class User <<Entity>> {
+    - id : UserId
+    - username : Username
+    - passwordHash : PasswordHash
+    + User(id : UserId, username : Username, passwordHash : PasswordHash)
+    + getId() : UserId
+    + getUsername() : Username
+    + getPasswordHash() : PasswordHash
+    + matchesPasswordHash(candidateHash : PasswordHash) : boolean
+  }
+
+  class TaskList <<Entity>> {
+    - id : TaskListId
+    - ownerId : UserId
+    - name : ListName
+    + TaskList(id : TaskListId, ownerId : UserId, name : ListName)
+    + getId() : TaskListId
+    + getOwnerId() : UserId
+    + getName() : ListName
+    + isOwnedBy(userId : UserId) : boolean
+  }
+
+  class Task <<Entity>> {
+    - id : TaskId
+    - listId : TaskListId
+    - title : TaskTitle
+    - priority : Priority
+    - dueDate : DueDate
+    - status : TaskStatus
+    + Task(id : TaskId, listId : TaskListId, title : TaskTitle, priority : Priority, dueDate : DueDate)
+    + getId() : TaskId
+    + getListId() : TaskListId
+    + getTitle() : TaskTitle
+    + getPriority() : Priority
+    + getDueDate() : DueDate
+    + getStatus() : TaskStatus
+    + editDetails(newTitle : TaskTitle, newPriority : Priority, newDueDate : DueDate) : void
+    + changeStatus(targetStatus : TaskStatus) : void
+    + isUndone() : boolean
+    + isOverdue(today : LocalDate) : boolean
+  }
+}
+
+package "Value Objects" {
+  class UserId <<Value Object>> {
+    - value : long
+    + UserId(value : long)
+    + getValue() : long
+  }
+
+  class TaskListId <<Value Object>> {
+    - value : long
+    + TaskListId(value : long)
+    + getValue() : long
+  }
+
+  class TaskId <<Value Object>> {
+    - value : long
+    + TaskId(value : long)
+    + getValue() : long
+  }
+
+  class Username <<Value Object>> {
+    - value : String
+    + {static} of(raw : String) : Username
+    + getValue() : String
+  }
+
+  class PasswordHash <<Value Object>> {
+    - value : String
+    + {static} of(hash : String) : PasswordHash
+    + getValue() : String
+  }
+
+  class ListName <<Value Object>> {
+    - value : String
+    + {static} of(raw : String) : ListName
+    + getValue() : String
+  }
+
+  class TaskTitle <<Value Object>> {
+    - value : String
+    + {static} of(raw : String) : TaskTitle
+    + getValue() : String
+  }
+
+  class DueDate <<Value Object>> {
+    - value : LocalDate
+    + {static} ofFutureOrToday(raw : String, today : LocalDate) : DueDate
+    + {static} fromStored(date : LocalDate) : DueDate
+    + getValue() : LocalDate
+    + isBefore(date : LocalDate) : boolean
+    + formatDisplay() : String
+  }
+
+  enum Priority <<Enumeration>> {
+    LOW
+    MEDIUM
+    HIGH
+    + getPersianLabel() : String
+    + {static} fromInput(raw : String) : Priority
+  }
+
+  enum TaskStatus <<Enumeration>> {
+    UNDONE
+    DONE
+    + getPersianLabel() : String
+  }
+}
+
+User "1" *-- "0..*" TaskList : owns >
+TaskList "1" *-- "0..*" Task : contains >
+
+User "1" --> "1" UserId
+User "1" --> "1" Username
+User "1" --> "1" PasswordHash
+
+TaskList "1" --> "1" TaskListId
+TaskList "1" --> "1" UserId : ownerId
+TaskList "1" --> "1" ListName
+
+Task "1" --> "1" TaskId
+Task "1" --> "1" TaskListId : listId
+Task "1" --> "1" TaskTitle
+Task "1" --> "1" Priority
+Task "1" --> "0..1" DueDate
+Task "1" --> "1" TaskStatus
+@enduml

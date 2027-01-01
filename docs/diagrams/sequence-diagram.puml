@@ -1,0 +1,50 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+
+title Sequence Diagram (Bonus) — US-09 Atomic Task Editing
+
+actor "Authenticated User" as user
+participant "ConsoleApp" as cli
+participant "TaskService" as svc
+participant "TaskRepository" as repo
+participant "TaskListService" as listSvc
+participant "task : Task" as task
+
+user -> cli : select 7, enter taskId, newTitle, newPriority, newDueDate
+cli -> svc : editTask(taskId, newTitle, newPriority, newDueDate)
+activate svc
+
+svc -> repo : findById(taskId)
+activate repo
+repo --> svc : Optional<Task>
+deactivate repo
+
+alt task not found OR list not owned by currentUser
+  svc -> listSvc : requireOwnedList(listId)
+  svc --> cli : throw NotFoundException ("Item not found")
+  cli --> user : display "Item not found" error
+else task found and owned
+  svc -> task : isUndone()
+  alt status == DONE
+    task --> svc : false
+    svc --> cli : throw IllegalStateException
+    cli --> user : display completed-task error
+  else status == UNDONE
+    task --> svc : true
+    svc -> svc : validateTitle, Priority.fromInput, parseAndValidateDueDate
+    alt any validation fails (All-or-Nothing)
+      svc --> cli : throw IllegalArgumentException (no fields modified)
+      cli --> user : display validation error
+    else all fields valid
+      svc -> task : editDetails(title, priority, dueDate)
+      svc -> repo : save(task)
+      repo --> svc : savedTask
+      svc --> cli : return savedTask
+      cli --> user : display update confirmation
+    end
+  end
+end
+
+deactivate svc
+@enduml

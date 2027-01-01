@@ -1,0 +1,37 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Domain Story: US-02 User Login
+
+frame "Main Path (Happy Flow)" {
+  actor "Guest" as guest
+  artifact "Login Credentials\n(username, raw password)" as creds
+  rectangle "Task Manager System" as sys
+  database "User Store" as store
+  artifact "Authenticated Session\n(currentUser)" as session
+  artifact "User Menu Access" as menu
+
+  guest --> creds : 1. enters
+  creds --> sys : 2. submits to
+  sys --> store : 3. looks up trimmed username in
+  sys --> sys : 4. verifies password against passwordHash
+  sys --> session : 5. establishes
+  session --> menu : 6. grants
+  menu --> guest : 7. shows authenticated menu to
+}
+
+frame "Alternative & Error Paths (Separate)" {
+  actor "Guest" as g_alt
+  rectangle "Task Manager System" as s_alt
+  artifact "Error: Invalid Credentials" as err_auth
+  artifact "Guest State Preserved" as guest_state
+
+  g_alt --> s_alt : A1. submits unknown username or wrong password
+  s_alt --> err_auth : A2. rejects authentication
+  s_alt --> guest_state : A3. keeps user as Guest (no session)
+  err_auth --> g_alt : A4. displays login failure message
+}
+@enduml

@@ -1,0 +1,33 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Domain Story: US-05 View Task Lists
+
+frame "Main Path (Happy Flow)" {
+  actor "Authenticated User" as user
+  rectangle "Task Manager System" as sys
+  database "TaskList & Task Store" as store
+  artifact "User Lists Summary\n(listId, name, incompleteTaskCount)" as summary
+
+  user --> sys : 1. requests own task lists from
+  sys --> store : 2. queries lists owned by currentUser in
+  sys --> store : 3. counts incomplete tasks per list (0 if empty)
+  sys --> summary : 4. builds
+  summary --> user : 5. displays to
+}
+
+frame "Alternative & Error Paths (Separate)" {
+  actor "Authenticated User" as u_alt
+  rectangle "Task Manager System" as s_alt
+  database "TaskList Store" as st_alt
+  artifact "Empty Lists Notice" as empty_msg
+
+  u_alt --> s_alt : A1. requests own task lists
+  s_alt --> st_alt : A2. finds 0 lists for currentUser
+  s_alt --> empty_msg : A3. generates
+  empty_msg --> u_alt : A4. displays appropriate empty-state message
+}
+@enduml

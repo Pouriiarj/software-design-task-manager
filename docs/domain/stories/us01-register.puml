@@ -1,0 +1,40 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Domain Story: US-01 User Registration
+
+frame "Main Path (Happy Flow)" {
+  actor "Guest" as guest
+  artifact "Credentials\n(username, raw password)" as creds
+  rectangle "Task Manager System" as sys
+  artifact "User Account\n(id, trimmedUsername, passwordHash)" as user
+  database "User Store" as store
+  artifact "Success Message" as ok
+
+  guest --> creds : 1. provides
+  creds --> sys : 2. submits to
+  sys --> store : 3. checks username uniqueness in
+  sys --> user : 4. trims username, hashes password & creates
+  user --> store : 5. saves into
+  sys --> ok : 6. returns
+  ok --> guest : 7. displays to
+}
+
+frame "Alternative & Error Paths (Separate)" {
+  actor "Guest" as g_alt
+  rectangle "Task Manager System" as s_alt
+  artifact "Error: Empty Username or\nPassword < 8 chars" as err_val
+  artifact "Error: Duplicate Username" as err_dup
+
+  g_alt --> s_alt : A1. submits blank username or password < 8 chars
+  s_alt --> err_val : A2. rejects & leaves store unchanged
+  err_val --> g_alt : A3. displays validation error
+
+  g_alt --> s_alt : B1. submits already-existing trimmed username
+  s_alt --> err_dup : B2. rejects & leaves store unchanged
+  err_dup --> g_alt : B3. displays duplicate error
+}
+@enduml

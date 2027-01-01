@@ -1,0 +1,40 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Domain Story: US-04 Create Task List
+
+frame "Main Path (Happy Flow)" {
+  actor "Authenticated User" as user
+  artifact "List Name (1..40 chars)" as name
+  rectangle "Task Manager System" as sys
+  database "TaskList Store" as store
+  artifact "TaskList\n(id, ownerId, trimmedName)" as list
+  artifact "Created List Confirmation" as ok
+
+  user --> name : 1. enters
+  name --> sys : 2. submits to
+  sys --> sys : 3. trims & validates length (1..40)
+  sys --> store : 4. checks name uniqueness for currentUser in
+  sys --> list : 5. creates new
+  list --> store : 6. saves into
+  sys --> ok : 7. displays list id & name to user
+}
+
+frame "Alternative & Error Paths (Separate)" {
+  actor "Authenticated User" as u_alt
+  rectangle "Task Manager System" as s_alt
+  artifact "Error: Invalid List Name Length" as err_len
+  artifact "Error: Duplicate List Name for User" as err_dup
+
+  u_alt --> s_alt : A1. submits blank name or > 40 chars after trim
+  s_alt --> err_len : A2. rejects & leaves store unchanged
+  err_len --> u_alt : A3. displays length validation error
+
+  u_alt --> s_alt : B1. submits list name already owned by same user
+  s_alt --> err_dup : B2. rejects & leaves store unchanged
+  err_dup --> u_alt : B3. displays duplicate list name error
+}
+@enduml

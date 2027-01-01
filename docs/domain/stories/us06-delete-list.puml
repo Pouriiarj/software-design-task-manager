@@ -1,0 +1,38 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Domain Story: US-06 Delete Task List
+
+frame "Main Path (Happy Flow)" {
+  actor "Authenticated User" as user
+  artifact "Target List ID" as lid
+  rectangle "Task Manager System" as sys
+  database "TaskList & Task Store" as store
+  artifact "Deletion Confirmation" as ok
+
+  user --> lid : 1. specifies
+  lid --> sys : 2. submits to
+  sys --> store : 3. verifies list exists & belongs to currentUser
+  sys --> store : 4. verifies list has 0 tasks (neither done nor undone)
+  sys --> store : 5. deletes list from
+  sys --> ok : 6. displays success message to user
+}
+
+frame "Alternative & Error Paths (Separate)" {
+  actor "Authenticated User" as u_alt
+  rectangle "Task Manager System" as s_alt
+  artifact "Error: Item Not Found\n(missing or other user's list)" as err_nf
+  artifact "Error: Non-Empty List\n(contains done or undone tasks)" as err_ne
+
+  u_alt --> s_alt : A1. submits non-existent or another user's listId
+  s_alt --> err_nf : A2. rejects & leaves store unchanged
+  err_nf --> u_alt : A3. displays exact 'Item not found' message
+
+  u_alt --> s_alt : B1. submits own list containing >= 1 task (even done)
+  s_alt --> err_ne : B2. rejects & leaves store unchanged
+  err_ne --> u_alt : B3. displays rejection reason
+}
+@enduml

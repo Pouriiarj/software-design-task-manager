@@ -1,0 +1,40 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Domain Story: US-07 Add Task
+
+frame "Main Path (Happy Flow)" {
+  actor "Authenticated User" as user
+  artifact "Task Input\n(listId, title, priority, optional dueDate)" as input
+  rectangle "Task Manager System" as sys
+  database "TaskList & Task Store" as store
+  artifact "Task\n(id, listId, title, priority, dueDate, UNDONE)" as task
+  artifact "Created Task Confirmation" as ok
+
+  user --> input : 1. provides
+  input --> sys : 2. submits to
+  sys --> store : 3. verifies list exists & belongs to currentUser
+  sys --> sys : 4. validates title (1..80), priority, dueDate (>= today)
+  sys --> task : 5. creates with initial status UNDONE
+  task --> store : 6. saves into
+  sys --> ok : 7. displays task id & details to user
+}
+
+frame "Alternative & Error Paths (Separate)" {
+  actor "Authenticated User" as u_alt
+  rectangle "Task Manager System" as s_alt
+  artifact "Error: Item Not Found" as err_nf
+  artifact "Error: Invalid Title / Priority / Past DueDate" as err_val
+
+  u_alt --> s_alt : A1. targets non-existent or another user's listId
+  s_alt --> err_nf : A2. rejects & leaves store unchanged
+  err_nf --> u_alt : A3. displays exact 'Item not found' message
+
+  u_alt --> s_alt : B1. submits invalid title, priority, or date < today
+  s_alt --> err_val : B2. rejects & leaves store unchanged
+  err_val --> u_alt : B3. displays field validation error
+}
+@enduml
