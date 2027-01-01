@@ -1,0 +1,34 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Domain Story: US-03 User Logout & Access Control
+
+frame "Main Path (Happy Flow)" {
+  actor "Authenticated User" as user
+  rectangle "Task Manager System" as sys
+  artifact "Active Session" as session
+  artifact "Logout Confirmation" as msg
+  artifact "Guest Menu" as gmenu
+
+  user --> sys : 1. requests logout from
+  sys --> session : 2. clears currentUser in
+  sys --> msg : 3. produces
+  msg --> user : 4. displays to
+  gmenu --> user : 5. returns to Guest state
+}
+
+frame "Alternative & Error Paths (Separate)" {
+  actor "Guest (Logged-Out)" as guest
+  rectangle "Task Manager System" as s_alt
+  artifact "Protected Action (US-04..US-12)" as action
+  artifact "Error: Authentication Required" as err_auth
+
+  guest --> action : A1. attempts any list/task operation
+  action --> s_alt : A2. checks session in
+  s_alt --> err_auth : A3. denies access & requires re-login
+  err_auth --> guest : A4. displays login-required message
+}
+@enduml
