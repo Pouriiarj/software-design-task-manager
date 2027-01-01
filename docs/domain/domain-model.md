@@ -1,6 +1,6 @@
 # مدل دامنه (Domain Model)
 
-این مستند مدل دامنهٔ سامانهٔ مدیریت کارهای شخصی را مستقیماً از داستان‌های دامنه ([domain-stories.md](domain-stories.md)) استخراج کرده و بر اساس مفاهیم کتاب‌های **Domain Storytelling**، **Object-Oriented Software Engineering (OOSE)** و استاندارد **Learning UML 2.0** تعریف می‌کند.
+این مستند مدل دامنهٔ سامانهٔ مدیریت کارهای شخصی را مستقیماً از داستان‌های دامنه ([domain-stories.md](domain-stories.md)) استخراج کرده و بر اساس استاندارد **Learning UML 2.0** تعریف می‌کند.
 
 - **نمودار UML مدل دامنه:** [domain-model.puml](domain-model.puml) | [تصویر PNG](domain-model.png) | [تصویر SVG](domain-model.svg)
 
