@@ -7,6 +7,8 @@ import ir.ac.ptm.model.User;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongPredicate;
+import java.util.function.LongToIntFunction;
 
 /**
  * سرویس مدیریت فهرست‌های کار با ذخیره‌سازی درون‌حافظه‌ای مستقیم (نسخهٔ اولیهٔ مرحلهٔ ۲).
@@ -15,6 +17,8 @@ public class TaskListService {
     private final Map<Long, TaskList> taskListsById = new LinkedHashMap<>();
     private final SessionContext sessionContext;
     private long nextListId = 1L;
+    private LongToIntFunction undoneTasksCounter = listId -> 0;
+    private LongPredicate anyTasksPredicate = listId -> false;
 
     public TaskListService(SessionContext sessionContext) {
         this.sessionContext = sessionContext;
@@ -66,12 +70,17 @@ public class TaskListService {
         return list;
     }
 
+    public void bindTaskStats(LongToIntFunction undoneTasksCounter, LongPredicate anyTasksPredicate) {
+        this.undoneTasksCounter = undoneTasksCounter;
+        this.anyTasksPredicate = anyTasksPredicate;
+    }
+
     protected int countUndoneTasks(long listId) {
-        return 0;
+        return undoneTasksCounter.applyAsInt(listId);
     }
 
     protected boolean hasAnyTasks(long listId) {
-        return false;
+        return anyTasksPredicate.test(listId);
     }
 
     public int countAllLists() {

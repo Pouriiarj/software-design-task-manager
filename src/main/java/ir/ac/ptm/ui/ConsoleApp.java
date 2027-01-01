@@ -1,11 +1,13 @@
 package ir.ac.ptm.ui;
 
+import ir.ac.ptm.model.Task;
 import ir.ac.ptm.model.TaskList;
 import ir.ac.ptm.model.TaskListSummary;
 import ir.ac.ptm.model.User;
 import ir.ac.ptm.service.NotFoundException;
 import ir.ac.ptm.service.SessionContext;
 import ir.ac.ptm.service.TaskListService;
+import ir.ac.ptm.service.TaskService;
 import ir.ac.ptm.service.UnauthorizedException;
 import ir.ac.ptm.service.UserService;
 
@@ -21,6 +23,7 @@ import java.util.Scanner;
 public class ConsoleApp {
     private final UserService userService;
     private final TaskListService taskListService;
+    private final TaskService taskService;
     private final SessionContext sessionContext;
     private final Scanner scanner;
     private final PrintStream out;
@@ -30,8 +33,19 @@ public class ConsoleApp {
     }
 
     public ConsoleApp(UserService userService, TaskListService taskListService, InputStream in, PrintStream out) {
+        this(userService, taskListService, new TaskService(userService.getSessionContext(), taskListService), in, out);
+    }
+
+    public ConsoleApp(
+            UserService userService,
+            TaskListService taskListService,
+            TaskService taskService,
+            InputStream in,
+            PrintStream out
+    ) {
         this.userService = userService;
         this.taskListService = taskListService;
+        this.taskService = taskService;
         this.sessionContext = userService.getSessionContext();
         this.scanner = new Scanner(in, StandardCharsets.UTF_8);
         this.out = new PrintStream(out, true, StandardCharsets.UTF_8);
@@ -83,7 +97,8 @@ public class ConsoleApp {
             case "2" -> handleCreateList();
             case "3" -> handleViewLists();
             case "4" -> handleDeleteList();
-            case "5" -> handleLogout();
+            case "5" -> handleAddTask();
+            case "6" -> handleLogout();
             case "0" -> {
                 out.println("خروج از برنامه. خدانگهدار!");
                 return false;
@@ -110,7 +125,8 @@ public class ConsoleApp {
         out.println("2. ایجاد فهرست جدید");
         out.println("3. مشاهدهٔ فهرست‌ها");
         out.println("4. حذف فهرست");
-        out.println("5. خروج از حساب کاربری");
+        out.println("5. افزودن کار جدید");
+        out.println("6. خروج از حساب کاربری");
         out.println("0. خروج از برنامه");
         out.print("انتخاب شما: ");
     }
@@ -210,6 +226,48 @@ public class ConsoleApp {
             taskListService.deleteList(listId);
             out.println("فهرست با موفقیت حذف شد.");
         } catch (NotFoundException | IllegalStateException | UnauthorizedException e) {
+            out.println("خطا: " + e.getMessage());
+        }
+    }
+
+    private void handleAddTask() {
+        out.print("شناسهٔ فهرست: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String rawListId = scanner.nextLine().trim();
+        long listId;
+        try {
+            listId = Long.parseLong(rawListId);
+        } catch (NumberFormatException e) {
+            out.println("خطا: شناسه باید یک عدد معتبر باشد.");
+            return;
+        }
+
+        out.print("عنوان کار (۱ تا ۸۰ نویسه): ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String title = scanner.nextLine();
+
+        out.print("اولویت (کم / متوسط / زیاد): ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String priority = scanner.nextLine();
+
+        out.print("مهلت (YYYY-MM-DD یا خالی برای بدون مهلت): ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String dueDate = scanner.nextLine();
+
+        try {
+            Task created = taskService.addTask(listId, title, priority, dueDate);
+            out.println("کار با موفقیت افزوده شد. شناسه: " + created.getId()
+                    + " | عنوان: " + created.getTitle()
+                    + " | وضعیت: " + created.getStatus().getPersianLabel());
+        } catch (IllegalArgumentException | NotFoundException | UnauthorizedException e) {
             out.println("خطا: " + e.getMessage());
         }
     }

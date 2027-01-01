@@ -1,0 +1,89 @@
+package ir.ac.ptm.service;
+
+import ir.ac.ptm.model.Priority;
+import ir.ac.ptm.model.Task;
+import ir.ac.ptm.model.TaskStatus;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * سرویس مدیریت کارها با ذخیره‌سازی درون‌حافظه‌ای مستقیم (نسخهٔ اولیهٔ مرحلهٔ ۲).
+ */
+public class TaskService {
+    private final Map<Long, Task> tasksById = new LinkedHashMap<>();
+    private final SessionContext sessionContext;
+    private final TaskListService taskListService;
+    private final Clock clock;
+    private long nextTaskId = 1L;
+
+    public TaskService(SessionContext sessionContext, TaskListService taskListService) {
+        this(sessionContext, taskListService, Clock.systemDefaultZone());
+    }
+
+    public TaskService(SessionContext sessionContext, TaskListService taskListService, Clock clock) {
+        this.sessionContext = sessionContext;
+        this.taskListService = taskListService;
+        this.clock = clock;
+        this.taskListService.bindTaskStats(this::countUndoneTasksInList, this::hasAnyTasksInList);
+    }
+
+    public Task addTask(long listId, String rawTitle, String rawPriority, String rawDueDate) {
+        sessionContext.requireAuthenticatedUser();
+        taskListService.requireOwnedList(listId);
+
+        String title = validateTitle(rawTitle);
+        Priority priority = Priority.fromInput(rawPriority);
+        LocalDate dueDate = parseAndValidateDueDate(rawDueDate);
+
+        Task task = new Task(nextTaskId++, listId, title, priority, dueDate);
+        tasksById.put(task.getId(), task);
+        return task;
+    }
+
+    public int countUndoneTasksInList(long listId) {
+        return (int) tasksById.values().stream()
+                .filter(task -> task.getListId() == listId && task.getStatus() == TaskStatus.UNDONE)
+                .count();
+    }
+
+    public boolean hasAnyTasksInList(long listId) {
+        return tasksById.values().stream()
+                .anyMatch(task -> task.getListId() == listId);
+    }
+
+    public int countAllTasks() {
+        return tasksById.size();
+    }
+
+    private String validateTitle(String rawTitle) {
+        if (rawTitle == null) {
+            throw new IllegalArgumentException("عنوان کار باید بین ۱ تا ۸۰ نویسه باشد.");
+        }
+        String trimmed = rawTitle.trim();
+        if (trimmed.isEmpty() || trimmed.length() > 80) {
+            throw new IllegalArgumentException("عنوان کار باید بین ۱ تا ۸۰ نویسه باشد.");
+        }
+        return trimmed;
+    }
+
+    private LocalDate parseAndValidateDueDate(String rawDueDate) {
+        if (rawDueDate == null || rawDueDate.trim().isEmpty()) {
+            return null;
+        }
+        LocalDate parsed;
+        try {
+            parsed = LocalDate.parse(rawDueDate.trim());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("فرمت تاریخ مهلت نامعتبر است. فرمت صحیح: YYYY-MM-DD");
+        }
+        LocalDate today = LocalDate.now(clock);
+        if (parsed.isBefore(today)) {
+            throw new IllegalArgumentException("تاریخ مهلت نمی‌تواند قبل از امروز باشد.");
+        }
+        return parsed;
+    }
+}
