@@ -3,6 +3,7 @@ package ir.ac.ptm.ui;
 import ir.ac.ptm.model.Task;
 import ir.ac.ptm.model.TaskList;
 import ir.ac.ptm.model.TaskListSummary;
+import ir.ac.ptm.model.TaskStatus;
 import ir.ac.ptm.model.User;
 import ir.ac.ptm.service.NotFoundException;
 import ir.ac.ptm.service.SessionContext;
@@ -100,7 +101,8 @@ public class ConsoleApp {
             case "5" -> handleAddTask();
             case "6" -> handleViewListTasks();
             case "7" -> handleEditTask();
-            case "8" -> handleLogout();
+            case "8" -> handleChangeTaskStatus();
+            case "9" -> handleLogout();
             case "0" -> {
                 out.println("خروج از برنامه. خدانگهدار!");
                 return false;
@@ -130,7 +132,8 @@ public class ConsoleApp {
         out.println("5. افزودن کار جدید");
         out.println("6. مشاهدهٔ کارهای یک فهرست");
         out.println("7. ویرایش کار");
-        out.println("8. خروج از حساب کاربری");
+        out.println("8. تغییر وضعیت کار");
+        out.println("9. خروج از حساب کاربری");
         out.println("0. خروج از برنامه");
         out.print("انتخاب شما: ");
     }
@@ -346,6 +349,43 @@ public class ConsoleApp {
             Task updated = taskService.editTask(taskId, newTitle, newPriority, newDueDate);
             out.println("کار با موفقیت ویرایش شد. شناسه: " + updated.getId()
                     + " | عنوان: " + updated.getTitle());
+        } catch (IllegalArgumentException | IllegalStateException | NotFoundException | UnauthorizedException e) {
+            out.println("خطا: " + e.getMessage());
+        }
+    }
+
+    private void handleChangeTaskStatus() {
+        out.print("شناسهٔ کار برای تغییر وضعیت: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String rawTaskId = scanner.nextLine().trim();
+        long taskId;
+        try {
+            taskId = Long.parseLong(rawTaskId);
+        } catch (NumberFormatException e) {
+            out.println("خطا: شناسه باید یک عدد معتبر باشد.");
+            return;
+        }
+
+        out.print("وضعیت جدید (1. انجام‌شده | 2. انجام‌نشده): ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String statusChoice = scanner.nextLine().trim();
+        TaskStatus targetStatus = switch (statusChoice) {
+            case "1" -> TaskStatus.DONE;
+            case "2" -> TaskStatus.UNDONE;
+            default -> null;
+        };
+        if (targetStatus == null) {
+            out.println("خطا: گزینهٔ وضعیت نامعتبر است.");
+            return;
+        }
+
+        try {
+            Task updated = taskService.changeTaskStatus(taskId, targetStatus);
+            out.println("وضعیت کار به «" + updated.getStatus().getPersianLabel() + "» تغییر یافت.");
         } catch (IllegalArgumentException | IllegalStateException | NotFoundException | UnauthorizedException e) {
             out.println("خطا: " + e.getMessage());
         }

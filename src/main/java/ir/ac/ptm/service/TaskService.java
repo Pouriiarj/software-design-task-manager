@@ -69,6 +69,18 @@ public class TaskService {
         return task;
     }
 
+    public Task changeTaskStatus(long taskId, TaskStatus targetStatus) {
+        Task task = requireOwnedTask(taskId);
+        if (targetStatus == null) {
+            throw new IllegalArgumentException("وضعیت مقصد نامعتبر است.");
+        }
+        if (task.getStatus() == targetStatus) {
+            throw new IllegalStateException("کار هم‌اکنون در وضعیت «" + targetStatus.getPersianLabel() + "» است.");
+        }
+        task.changeStatus(targetStatus);
+        return task;
+    }
+
     public Task requireOwnedTask(long taskId) {
         sessionContext.requireAuthenticatedUser();
         Task task = tasksById.get(taskId);
