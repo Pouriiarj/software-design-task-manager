@@ -1,6 +1,7 @@
 package ir.ac.ptm.ui;
 
 import ir.ac.ptm.model.TaskList;
+import ir.ac.ptm.model.TaskListSummary;
 import ir.ac.ptm.model.User;
 import ir.ac.ptm.service.SessionContext;
 import ir.ac.ptm.service.TaskListService;
@@ -10,6 +11,7 @@ import ir.ac.ptm.service.UserService;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Scanner;
 
 /**
@@ -78,7 +80,8 @@ public class ConsoleApp {
             case "1" -> out.println("کاربر جاری: " + currentUser.getUsername()
                     + " (شناسه: " + currentUser.getId() + ")");
             case "2" -> handleCreateList();
-            case "3" -> handleLogout();
+            case "3" -> handleViewLists();
+            case "4" -> handleLogout();
             case "0" -> {
                 out.println("خروج از برنامه. خدانگهدار!");
                 return false;
@@ -103,7 +106,8 @@ public class ConsoleApp {
         out.println("=== منوی کاربر (" + currentUser.getUsername() + ") ===");
         out.println("1. نمایش اطلاعات کاربر جاری");
         out.println("2. ایجاد فهرست جدید");
-        out.println("3. خروج از حساب کاربری");
+        out.println("3. مشاهدهٔ فهرست‌ها");
+        out.println("4. خروج از حساب کاربری");
         out.println("0. خروج از برنامه");
         out.print("انتخاب شما: ");
     }
@@ -163,6 +167,24 @@ public class ConsoleApp {
             out.println("فهرست با موفقیت ایجاد شد. شناسه: " + created.getId()
                     + " | نام: " + created.getName());
         } catch (IllegalArgumentException | UnauthorizedException e) {
+            out.println("خطا: " + e.getMessage());
+        }
+    }
+
+    private void handleViewLists() {
+        try {
+            List<TaskListSummary> lists = taskListService.getUserLists();
+            if (lists.isEmpty()) {
+                out.println("شما هنوز هیچ فهرستی ندارید.");
+                return;
+            }
+            out.println("=== فهرست‌های شما ===");
+            for (TaskListSummary summary : lists) {
+                out.println("شناسه: " + summary.id()
+                        + " | نام: " + summary.name()
+                        + " | کارهای انجام‌نشده: " + summary.undoneTaskCount());
+            }
+        } catch (UnauthorizedException e) {
             out.println("خطا: " + e.getMessage());
         }
     }

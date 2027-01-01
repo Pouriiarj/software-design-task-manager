@@ -1,9 +1,11 @@
 package ir.ac.ptm.service;
 
 import ir.ac.ptm.model.TaskList;
+import ir.ac.ptm.model.TaskListSummary;
 import ir.ac.ptm.model.User;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -37,6 +39,18 @@ public class TaskListService {
         TaskList list = new TaskList(nextListId++, currentUser.getId(), name);
         taskListsById.put(list.getId(), list);
         return list;
+    }
+
+    public List<TaskListSummary> getUserLists() {
+        User currentUser = sessionContext.requireAuthenticatedUser();
+        return taskListsById.values().stream()
+                .filter(list -> list.getOwnerId() == currentUser.getId())
+                .map(list -> new TaskListSummary(list.getId(), list.getName(), countUndoneTasks(list.getId())))
+                .toList();
+    }
+
+    protected int countUndoneTasks(long listId) {
+        return 0;
     }
 
     public int countAllLists() {

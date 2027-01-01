@@ -60,7 +60,7 @@ class SessionAndLogoutTest {
 
     @Test
     void cliLoginLogoutReturnsToGuestMenuAndAllowsReLogin() {
-        String input = "2\npouria\npassword123\n3\n2\npouria\npassword123\n1\n0\n";
+        String input = "2\npouria\npassword123\n4\n2\npouria\npassword123\n1\n0\n";
         ByteArrayInputStream in = new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8));
         ByteArrayOutputStream outBytes = new ByteArrayOutputStream();
         PrintStream out = new PrintStream(outBytes, true, StandardCharsets.UTF_8);
