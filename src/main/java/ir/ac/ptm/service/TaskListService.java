@@ -3,25 +3,30 @@ package ir.ac.ptm.service;
 import ir.ac.ptm.model.TaskList;
 import ir.ac.ptm.model.TaskListSummary;
 import ir.ac.ptm.model.User;
+import ir.ac.ptm.repository.TaskListRepository;
+import ir.ac.ptm.repository.TaskRepository;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.LongPredicate;
-import java.util.function.LongToIntFunction;
+import java.util.Objects;
 
 /**
- * سرویس مدیریت فهرست‌های کار با ذخیره‌سازی درون‌حافظه‌ای مستقیم (نسخهٔ اولیهٔ مرحلهٔ ۲).
+ * سرویس مدیریت فهرست‌های کار در معماری لایه‌ای با تزریق وابستگی از طریق سازنده.
  */
 public class TaskListService {
-    private final Map<Long, TaskList> taskListsById = new LinkedHashMap<>();
+    private final TaskListRepository taskListRepository;
+    private final TaskRepository taskRepository;
     private final SessionContext sessionContext;
-    private long nextListId = 1L;
-    private LongToIntFunction undoneTasksCounter = listId -> 0;
-    private LongPredicate anyTasksPredicate = listId -> false;
 
-    public TaskListService(SessionContext sessionContext) {
-        this.sessionContext = sessionContext;
+    public TaskListService(
+            TaskListRepository taskListRepository,
+            TaskRepository taskRepository,
+            SessionContext sessionContext
+    ) {
+        this.taskListRepository = Objects.requireNonNull(taskListRepository, "taskListRepository");
+        this.taskRepository = Objects.requireNonNull(taskRepository, "taskRepository");
+        this.sessionContext = Objects.requireNonNull(sessionContext, "sessionContext");
     }
 
     public TaskList createList(String rawName) {
@@ -34,37 +39,38 @@ public class TaskListService {
             throw new IllegalArgumentException("نام فهرست باید بین ۱ تا ۴۰ نویسه باشد.");
         }
 
-        boolean duplicateForUser = taskListsById.values().stream()
-                .anyMatch(list -> list.getOwnerId() == currentUser.getId() && list.getName().equals(name));
-        if (duplicateForUser) {
+        if (taskListRepository.existsByOwnerIdAndName(currentUser.getId(), name)) {
             throw new IllegalArgumentException("فهرستی با این نام از قبل برای شما وجود دارد.");
         }
 
-        TaskList list = new TaskList(nextListId++, currentUser.getId(), name);
-        taskListsById.put(list.getId(), list);
-        return list;
+        TaskList list = new TaskList(taskListRepository.nextId(), currentUser.getId(), name);
+        return taskListRepository.save(list);
     }
 
     public List<TaskListSummary> getUserLists() {
         User currentUser = sessionContext.requireAuthenticatedUser();
-        return taskListsById.values().stream()
-                .filter(list -> list.getOwnerId() == currentUser.getId())
-                .map(list -> new TaskListSummary(list.getId(), list.getName(), countUndoneTasks(list.getId())))
+        return taskListRepository.findByOwnerId(currentUser.getId()).stream()
+                .map(list -> new TaskListSummary(
+                        list.getId(),
+                        list.getName(),
+                        taskRepository.countUndoneByListId(list.getId())
+                ))
                 .toList();
     }
 
     public void deleteList(long listId) {
         TaskList list = requireOwnedList(listId);
-        if (hasAnyTasks(list.getId())) {
+        if (taskRepository.existsByListId(list.getId())) {
             throw new IllegalStateException("فقط فهرست کاملاً خالی قابل حذف است؛ این فهرست هنوز دارای کار است.");
         }
-        taskListsById.remove(list.getId());
+        taskListRepository.deleteById(list.getId());
     }
 
     public TaskList requireOwnedList(long listId) {
         User currentUser = sessionContext.requireAuthenticatedUser();
-        TaskList list = taskListsById.get(listId);
-        if (list == null || list.getOwnerId() != currentUser.getId()) {
+        TaskList list = taskListRepository.findById(listId)
+                .orElseThrow(NotFoundException::new);
+        if (list.getOwnerId() != currentUser.getId()) {
             throw new NotFoundException();
         }
         return list;
@@ -73,28 +79,13 @@ public class TaskListService {
     public Map<Long, TaskList> getOwnedListsMap() {
         User currentUser = sessionContext.requireAuthenticatedUser();
         Map<Long, TaskList> owned = new LinkedHashMap<>();
-        for (TaskList list : taskListsById.values()) {
-            if (list.getOwnerId() == currentUser.getId()) {
-                owned.put(list.getId(), list);
-            }
+        for (TaskList list : taskListRepository.findByOwnerId(currentUser.getId())) {
+            owned.put(list.getId(), list);
         }
         return owned;
     }
 
-    public void bindTaskStats(LongToIntFunction undoneTasksCounter, LongPredicate anyTasksPredicate) {
-        this.undoneTasksCounter = undoneTasksCounter;
-        this.anyTasksPredicate = anyTasksPredicate;
-    }
-
-    protected int countUndoneTasks(long listId) {
-        return undoneTasksCounter.applyAsInt(listId);
-    }
-
-    protected boolean hasAnyTasks(long listId) {
-        return anyTasksPredicate.test(listId);
-    }
-
     public int countAllLists() {
-        return taskListsById.size();
+        return taskListRepository.count();
     }
 }

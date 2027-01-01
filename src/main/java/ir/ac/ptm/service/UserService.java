@@ -1,25 +1,27 @@
 package ir.ac.ptm.service;
 
 import ir.ac.ptm.model.User;
+import ir.ac.ptm.repository.UserRepository;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
- * سرویس مدیریت کاربران با ذخیره‌سازی درون‌حافظه‌ای مستقیم (نسخهٔ اولیهٔ مرحلهٔ ۲).
+ * سرویس مدیریت حساب کاربری در معماری لایه‌ای با تزریق وابستگی از طریق سازنده.
  */
 public class UserService {
-    private final Map<String, User> usersByUsername = new LinkedHashMap<>();
+    private final UserRepository userRepository;
+    private final PasswordHasher passwordHasher;
     private final SessionContext sessionContext;
-    private long nextUserId = 1L;
 
-    public UserService() {
-        this(new SessionContext());
-    }
-
-    public UserService(SessionContext sessionContext) {
-        this.sessionContext = sessionContext;
+    public UserService(
+            UserRepository userRepository,
+            PasswordHasher passwordHasher,
+            SessionContext sessionContext
+    ) {
+        this.userRepository = Objects.requireNonNull(userRepository, "userRepository");
+        this.passwordHasher = Objects.requireNonNull(passwordHasher, "passwordHasher");
+        this.sessionContext = Objects.requireNonNull(sessionContext, "sessionContext");
     }
 
     public User register(String rawUsername, String rawPassword) {
@@ -32,14 +34,13 @@ public class UserService {
             throw new IllegalArgumentException("رمز عبور باید دست‌کم ۸ نویسه داشته باشد.");
         }
 
-        if (usersByUsername.containsKey(username)) {
+        if (userRepository.existsByUsername(username)) {
             throw new IllegalArgumentException("این نام کاربری قبلاً ثبت شده است.");
         }
 
-        String passwordHash = PasswordHashUtil.sha256(rawPassword);
-        User user = new User(nextUserId++, username, passwordHash);
-        usersByUsername.put(username, user);
-        return user;
+        String passwordHash = passwordHasher.hash(rawPassword);
+        User user = new User(userRepository.nextId(), username, passwordHash);
+        return userRepository.save(user);
     }
 
     public User login(String rawUsername, String rawPassword) {
@@ -47,12 +48,10 @@ public class UserService {
             throw new IllegalArgumentException("نام کاربری و رمز عبور الزامی هستند.");
         }
         String username = rawUsername.trim();
-        User user = usersByUsername.get(username);
-        if (user == null) {
-            throw new IllegalArgumentException("نام کاربری یا رمز عبور نادرست است.");
-        }
-        String candidateHash = PasswordHashUtil.sha256(rawPassword);
-        if (!user.getPasswordHash().equals(candidateHash)) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("نام کاربری یا رمز عبور نادرست است."));
+
+        if (!passwordHasher.matches(rawPassword, user.getPasswordHash())) {
             throw new IllegalArgumentException("نام کاربری یا رمز عبور نادرست است.");
         }
         sessionContext.login(user);
@@ -72,10 +71,10 @@ public class UserService {
         if (rawUsername == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(usersByUsername.get(rawUsername.trim()));
+        return userRepository.findByUsername(rawUsername.trim());
     }
 
     public int countUsers() {
-        return usersByUsername.size();
+        return userRepository.count();
     }
 }

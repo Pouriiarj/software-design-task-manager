@@ -5,13 +5,15 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /**
- * ابزار سادهٔ هش رمز عبور با الگوریتم SHA-256 استاندارد جاوا.
+ * پیاده‌سازی استاندارد SHA-256 برای واسط {@link PasswordHasher}.
  */
-public final class PasswordHashUtil {
-    private PasswordHashUtil() {
-    }
+public class Sha256PasswordHasher implements PasswordHasher {
 
-    public static String sha256(String rawPassword) {
+    @Override
+    public String hash(String rawPassword) {
+        if (rawPassword == null) {
+            throw new IllegalArgumentException("رمز عبور نمی‌تواند تهی باشد.");
+        }
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] encoded = digest.digest(rawPassword.getBytes(StandardCharsets.UTF_8));
@@ -23,5 +25,13 @@ public final class PasswordHashUtil {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("الگوریتم SHA-256 در دسترس نیست.", e);
         }
+    }
+
+    @Override
+    public boolean matches(String rawPassword, String storedHash) {
+        if (rawPassword == null || storedHash == null) {
+            return false;
+        }
+        return hash(rawPassword).equals(storedHash);
     }
 }
