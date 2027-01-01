@@ -98,7 +98,8 @@ public class ConsoleApp {
             case "3" -> handleViewLists();
             case "4" -> handleDeleteList();
             case "5" -> handleAddTask();
-            case "6" -> handleLogout();
+            case "6" -> handleViewListTasks();
+            case "7" -> handleLogout();
             case "0" -> {
                 out.println("خروج از برنامه. خدانگهدار!");
                 return false;
@@ -126,7 +127,8 @@ public class ConsoleApp {
         out.println("3. مشاهدهٔ فهرست‌ها");
         out.println("4. حذف فهرست");
         out.println("5. افزودن کار جدید");
-        out.println("6. خروج از حساب کاربری");
+        out.println("6. مشاهدهٔ کارهای یک فهرست");
+        out.println("7. خروج از حساب کاربری");
         out.println("0. خروج از برنامه");
         out.print("انتخاب شما: ");
     }
@@ -268,6 +270,40 @@ public class ConsoleApp {
                     + " | عنوان: " + created.getTitle()
                     + " | وضعیت: " + created.getStatus().getPersianLabel());
         } catch (IllegalArgumentException | NotFoundException | UnauthorizedException e) {
+            out.println("خطا: " + e.getMessage());
+        }
+    }
+
+    private void handleViewListTasks() {
+        out.print("شناسهٔ فهرست: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String rawListId = scanner.nextLine().trim();
+        long listId;
+        try {
+            listId = Long.parseLong(rawListId);
+        } catch (NumberFormatException e) {
+            out.println("خطا: شناسه باید یک عدد معتبر باشد.");
+            return;
+        }
+
+        try {
+            List<Task> tasks = taskService.getTasksInList(listId);
+            if (tasks.isEmpty()) {
+                out.println("این فهرست هنوز هیچ کاری ندارد.");
+                return;
+            }
+            out.println("=== کارهای فهرست ===");
+            for (Task task : tasks) {
+                String dueText = task.getDueDate() == null ? "بدون مهلت" : task.getDueDate().toString();
+                out.println("شناسه: " + task.getId()
+                        + " | عنوان: " + task.getTitle()
+                        + " | اولویت: " + task.getPriority().getPersianLabel()
+                        + " | مهلت: " + dueText
+                        + " | وضعیت: " + task.getStatus().getPersianLabel());
+            }
+        } catch (NotFoundException | UnauthorizedException e) {
             out.println("خطا: " + e.getMessage());
         }
     }

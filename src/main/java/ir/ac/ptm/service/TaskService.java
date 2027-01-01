@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -42,6 +43,14 @@ public class TaskService {
         Task task = new Task(nextTaskId++, listId, title, priority, dueDate);
         tasksById.put(task.getId(), task);
         return task;
+    }
+
+    public List<Task> getTasksInList(long listId) {
+        sessionContext.requireAuthenticatedUser();
+        taskListService.requireOwnedList(listId);
+        return tasksById.values().stream()
+                .filter(task -> task.getListId() == listId)
+                .toList();
     }
 
     public int countUndoneTasksInList(long listId) {
