@@ -3,6 +3,7 @@ package ir.ac.ptm.ui;
 import ir.ac.ptm.model.TaskList;
 import ir.ac.ptm.model.TaskListSummary;
 import ir.ac.ptm.model.User;
+import ir.ac.ptm.service.NotFoundException;
 import ir.ac.ptm.service.SessionContext;
 import ir.ac.ptm.service.TaskListService;
 import ir.ac.ptm.service.UnauthorizedException;
@@ -81,7 +82,8 @@ public class ConsoleApp {
                     + " (شناسه: " + currentUser.getId() + ")");
             case "2" -> handleCreateList();
             case "3" -> handleViewLists();
-            case "4" -> handleLogout();
+            case "4" -> handleDeleteList();
+            case "5" -> handleLogout();
             case "0" -> {
                 out.println("خروج از برنامه. خدانگهدار!");
                 return false;
@@ -107,7 +109,8 @@ public class ConsoleApp {
         out.println("1. نمایش اطلاعات کاربر جاری");
         out.println("2. ایجاد فهرست جدید");
         out.println("3. مشاهدهٔ فهرست‌ها");
-        out.println("4. خروج از حساب کاربری");
+        out.println("4. حذف فهرست");
+        out.println("5. خروج از حساب کاربری");
         out.println("0. خروج از برنامه");
         out.print("انتخاب شما: ");
     }
@@ -185,6 +188,28 @@ public class ConsoleApp {
                         + " | کارهای انجام‌نشده: " + summary.undoneTaskCount());
             }
         } catch (UnauthorizedException e) {
+            out.println("خطا: " + e.getMessage());
+        }
+    }
+
+    private void handleDeleteList() {
+        out.print("شناسهٔ فهرست برای حذف: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String rawId = scanner.nextLine().trim();
+        long listId;
+        try {
+            listId = Long.parseLong(rawId);
+        } catch (NumberFormatException e) {
+            out.println("خطا: شناسه باید یک عدد معتبر باشد.");
+            return;
+        }
+
+        try {
+            taskListService.deleteList(listId);
+            out.println("فهرست با موفقیت حذف شد.");
+        } catch (NotFoundException | IllegalStateException | UnauthorizedException e) {
             out.println("خطا: " + e.getMessage());
         }
     }

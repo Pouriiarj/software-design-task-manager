@@ -49,8 +49,29 @@ public class TaskListService {
                 .toList();
     }
 
+    public void deleteList(long listId) {
+        TaskList list = requireOwnedList(listId);
+        if (hasAnyTasks(list.getId())) {
+            throw new IllegalStateException("فقط فهرست کاملاً خالی قابل حذف است؛ این فهرست هنوز دارای کار است.");
+        }
+        taskListsById.remove(list.getId());
+    }
+
+    public TaskList requireOwnedList(long listId) {
+        User currentUser = sessionContext.requireAuthenticatedUser();
+        TaskList list = taskListsById.get(listId);
+        if (list == null || list.getOwnerId() != currentUser.getId()) {
+            throw new NotFoundException();
+        }
+        return list;
+    }
+
     protected int countUndoneTasks(long listId) {
         return 0;
+    }
+
+    protected boolean hasAnyTasks(long listId) {
+        return false;
     }
 
     public int countAllLists() {
