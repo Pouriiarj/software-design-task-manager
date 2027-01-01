@@ -81,6 +81,15 @@ public class TaskService {
         return task;
     }
 
+    public boolean deleteTask(long taskId, boolean confirmed) {
+        Task task = requireOwnedTask(taskId);
+        if (!confirmed) {
+            return false;
+        }
+        tasksById.remove(task.getId());
+        return true;
+    }
+
     public Task requireOwnedTask(long taskId) {
         sessionContext.requireAuthenticatedUser();
         Task task = tasksById.get(taskId);

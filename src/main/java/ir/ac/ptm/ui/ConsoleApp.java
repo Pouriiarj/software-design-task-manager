@@ -102,7 +102,8 @@ public class ConsoleApp {
             case "6" -> handleViewListTasks();
             case "7" -> handleEditTask();
             case "8" -> handleChangeTaskStatus();
-            case "9" -> handleLogout();
+            case "9" -> handleDeleteTask();
+            case "10" -> handleLogout();
             case "0" -> {
                 out.println("خروج از برنامه. خدانگهدار!");
                 return false;
@@ -133,7 +134,8 @@ public class ConsoleApp {
         out.println("6. مشاهدهٔ کارهای یک فهرست");
         out.println("7. ویرایش کار");
         out.println("8. تغییر وضعیت کار");
-        out.println("9. خروج از حساب کاربری");
+        out.println("9. حذف کار");
+        out.println("10. خروج از حساب کاربری");
         out.println("0. خروج از برنامه");
         out.print("انتخاب شما: ");
     }
@@ -387,6 +389,41 @@ public class ConsoleApp {
             Task updated = taskService.changeTaskStatus(taskId, targetStatus);
             out.println("وضعیت کار به «" + updated.getStatus().getPersianLabel() + "» تغییر یافت.");
         } catch (IllegalArgumentException | IllegalStateException | NotFoundException | UnauthorizedException e) {
+            out.println("خطا: " + e.getMessage());
+        }
+    }
+
+    private void handleDeleteTask() {
+        out.print("شناسهٔ کار برای حذف: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+        String rawTaskId = scanner.nextLine().trim();
+        long taskId;
+        try {
+            taskId = Long.parseLong(rawTaskId);
+        } catch (NumberFormatException e) {
+            out.println("خطا: شناسه باید یک عدد معتبر باشد.");
+            return;
+        }
+
+        try {
+            Task target = taskService.requireOwnedTask(taskId);
+            out.print("آیا از حذف کار «" + target.getTitle() + "» مطمئن هستید؟ (بله/خیر یا y/n): ");
+            if (!scanner.hasNextLine()) {
+                return;
+            }
+            String answer = scanner.nextLine().trim();
+            boolean confirmed = "بله".equals(answer)
+                    || "y".equalsIgnoreCase(answer)
+                    || "yes".equalsIgnoreCase(answer);
+
+            if (taskService.deleteTask(taskId, confirmed)) {
+                out.println("کار با موفقیت حذف شد.");
+            } else {
+                out.println("حذف کار لغو شد؛ کار در فهرست باقی ماند.");
+            }
+        } catch (NotFoundException | UnauthorizedException e) {
             out.println("خطا: " + e.getMessage());
         }
     }
